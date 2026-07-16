@@ -1,0 +1,37 @@
+import React from 'react'
+import ReactDOM from 'react-dom/client'
+import App from './App.jsx'
+
+// PWA storage shim — replaces window.storage used in the app
+// Uses localStorage so data persists across sessions on her phone
+window.storage = {
+  async get(key) {
+    try {
+      const val = localStorage.getItem('itzacise_' + key)
+      if (val === null) throw new Error('not found')
+      return { key, value: val }
+    } catch {
+      throw new Error('not found')
+    }
+  },
+  async set(key, value) {
+    localStorage.setItem('itzacise_' + key, typeof value === 'string' ? value : JSON.stringify(value))
+    return { key, value }
+  },
+  async delete(key) {
+    localStorage.removeItem('itzacise_' + key)
+    return { key, deleted: true }
+  },
+  async list(prefix = '') {
+    const keys = Object.keys(localStorage)
+      .filter(k => k.startsWith('itzacise_' + prefix))
+      .map(k => k.replace('itzacise_', ''))
+    return { keys }
+  }
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+)

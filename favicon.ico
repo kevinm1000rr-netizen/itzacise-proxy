@@ -1,0 +1,1697 @@
+import { useState, useEffect, useRef } from "react";
+
+import React from 'react';
+
+// ─── API KEY MANAGEMENT ───────────────────────────────────────────────────────
+function getApiKey() {
+  return localStorage.getItem('itzacise_apikey') || '';
+}
+function saveApiKey(key) {
+  localStorage.setItem('itzacise_apikey', key);
+}
+
+function ApiKeySetup({ onSave }) {
+  const [key, setKey] = React.useState('');
+  const [error, setError] = React.useState('');
+  const [testing, setTesting] = React.useState(false);
+
+  async function test() {
+    if (!key.startsWith('sk-ant-')) { setError('Key should start with sk-ant-'); return; }
+    setTesting(true); setError('');
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 10, messages: [{ role: 'user', content: 'hi' }] })
+      });
+      if (res.ok) { saveApiKey(key); onSave(); }
+      else { setError('Invalid key — check and try again.'); }
+    } catch { setError('Network error — check connection.'); }
+    setTesting(false);
+  }
+
+  return (
+    <div style={{ fontFamily: '-apple-system, sans-serif', maxWidth: 400, margin: '0 auto', padding: '2rem 1.5rem' }}>
+      <div style={{ background: '#4a7c59', borderRadius: 16, padding: '2rem', color: '#fff', marginBottom: 24, textAlign: 'center' }}>
+        <div style={{ fontSize: 40, marginBottom: 8 }}>🌿</div>
+        <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.5px' }}>Itzacise</div>
+        <div style={{ fontSize: 13, opacity: 0.85, marginTop: 4 }}>Built just for Itza</div>
+      </div>
+      <div style={{ background: '#fff', borderRadius: 12, padding: '1.5rem', border: '0.5px solid #e0e0e0' }}>
+        <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>One-time setup</div>
+        <div style={{ fontSize: 13, color: '#666', lineHeight: 1.6, marginBottom: 16 }}>
+          Itzacise uses the Claude AI API. You need a free Anthropic API key. Get one at{' '}
+          <a href="https://console.anthropic.com" target="_blank" rel="noopener noreferrer" style={{ color: '#4a7c59' }}>console.anthropic.com</a>
+          {' '}(free tier available). Your key is stored only on this device.
+        </div>
+        <input
+          type="password"
+          value={key}
+          onChange={e => setKey(e.target.value)}
+          placeholder="sk-ant-api03-..."
+          style={{ width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #ddd', fontSize: 14, marginBottom: 8, fontFamily: 'monospace' }}
+        />
+        {error && <div style={{ fontSize: 12, color: '#c0392b', marginBottom: 8 }}>{error}</div>}
+        <button
+          onClick={test}
+          disabled={!key || testing}
+          style={{ width: '100%', padding: 12, background: key ? '#4a7c59' : '#ccc', color: '#fff', border: 'none', borderRadius: 8, fontSize: 14, cursor: key ? 'pointer' : 'default', fontWeight: 500 }}
+        >
+          {testing ? 'Testing connection...' : 'Save & start →'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+
+const SAGE = "#4a7c59";
+const SAGE_LIGHT = "#e6f0e9";
+const SAGE_MID = "#b8d4be";
+
+const T = {
+  en: {
+    appSub: "Hi Itza 👋 · Back-safe · Built just for you",
+    tabs: ["Today","Focus","Nutrition","Supplements","Coach","History"],
+    beforeStart: "Before you start:",
+    legWarning: "Any left leg pain, tingling, or numbness today?",
+    tellCoach: "Tell your coach",
+    beforeWorkout: "before working out.",
+    coachSays: "Itzacise coach says",
+    tapThumb: "tap thumbnail to see the move",
+    aiRefresh: "AI refresh ↗",
+    generating: "...",
+    progress: "Progress",
+    logWorkout: (n) => `Log workout (${n} done)`,
+    checkFirst: "Check off exercises first",
+    saving: "Saving...",
+    thisWeek: "This week",
+    tapDay: "Tap any day to change it",
+    changeDay: (d) => `Change ${d}`,
+    currentLabel: "✓ Current",
+    typeCustom: "+ Type something custom...",
+    focusTitle: "Choose a target area — Itzacise will build a workout around it.",
+    exercises: "exercises",
+    moves: "moves",
+    allByArea: "All exercises by area",
+    sets: "sets",
+    calcTitle: "Set up your targets",
+    calcDesc: "Itzacise will calculate personalized calorie and macro targets — MacroFactor-style — based on her stats, training schedule, goals, and disc health needs.",
+    calcBtn: "Calculate my macros ↗",
+    calculating: "Calculating...",
+    dailyTargets: "Daily targets",
+    recalculate: "Recalculate",
+    foodLog: "Food log",
+    mealIdeas: "Meal ideas",
+    todayLog: "Today's food log",
+    foodPlaceholder: "e.g. 2 scrambled eggs, chicken salad, protein shake...",
+    addBtn: "Add",
+    noFood: "Nothing logged yet. Type any meal or snack above — the AI estimates the macros instantly.",
+    totalToday: "Total today",
+    getMealIdeas: "Get AI meal ideas",
+    findingOptions: "Finding the best options for Itza...",
+    addToLog: "+ Add to log",
+    nutritionPriorities: "Nutrition priorities for Itza",
+    nutTips: [
+      "🐟 Omega-3s (salmon, sardines, walnuts) — anti-inflammatory for her discs and joints",
+      "🥚 High protein supports disc matrix repair and muscle retention",
+      "🫙 Collagen peptides + vitamin C help maintain spinal disc tissue",
+      "🫐 Antioxidants (berries, leafy greens) reduce systemic inflammation",
+      "🚫 Limit processed soy — may interact with uterine fibroid",
+      "💧 Stay well hydrated — discs are 80% water and depend on it",
+    ],
+    mriOnFile: "MRI on file — L4-L5 & L5-S1",
+    mriLines: [
+      "• L4-L5 disc bulge contacting both nerve roots · facet synovitis",
+      "• L5-S1 disc bulge · bilateral facet osteoarthritis L2–S1",
+      "• Left leg radiculopathy · 7-year history, worsened 1 month ago",
+    ],
+    mriNote: "Your coach knows your full diagnosis and programs around it.",
+    coachDesc: "Ask your Itzacise coach anything — she has your MRI, your history, and your goals.",
+    noConvo: "No conversation yet. Try asking something below.",
+    coachThinking: "Coach is thinking...",
+    askCoach: "Ask your coach...",
+    send: "Send",
+    quickPrompts: ["My left leg is hurting today","Is this exercise safe for my disc?","What should I absolutely never do?","My back flared up — what now?","Am I making progress?"],
+    watchYoutube: "▶ Watch proper form on YouTube",
+    suppTab: "Supplements",
+    suppTitle: "Itza's supplement plan",
+    suppAge: "Age 42 · Perimenopause-aware · Disc & nerve health · Fibroid-safe",
+    suppDisclaimer: "These are evidence-based suggestions. Always check with your doctor before starting new supplements, especially given her fibroid and MRI findings.",
+    suppPriority: { "Essential": "Essential", "High": "High priority", "Moderate": "Helpful", "Check with doctor": "Ask doctor first" },
+    suppPriorityColors: { "Essential": ["#e8f0ea","#2e5c3a"], "High": ["#e6f1fb","#185fa5"], "Moderate": ["#faeeda","#854f0b"], "Check with doctor": ["#fff8f0","#8b4a1a"] },
+    suppDose: "Dose",
+    suppTiming: "Timing",
+    suppWhy: "Why",
+    suppBuy: "Find on Amazon ↗",
+    totalWorkouts: "total workouts",
+    thisWeekStat: "this week",
+    avgCompletion: "avg completion",
+    recentWorkouts: "Recent workouts",
+    noWorkouts: "No workouts yet — complete today's workout to start tracking.",
+    last14: "Last 14 days",
+    antiInflammatory: "🌿 Anti-inflammatory",
+    backSafe: "✓ Back-safe",
+    useCaution: "⚠ Use caution",
+  },
+  es: {
+    appSub: "Hola Itza 👋 · Seguro para la espalda · Creado para ti",
+    tabs: ["Hoy","Enfoque","Nutrición","Suplementos","Entrenadora","Historial"],
+    beforeStart: "Antes de empezar:",
+    legWarning: "¿Tienes dolor, hormigueo o entumecimiento en la pierna izquierda hoy?",
+    tellCoach: "Dile a tu entrenadora",
+    beforeWorkout: "antes de entrenar.",
+    coachSays: "Tu entrenadora Itzacise dice",
+    tapThumb: "toca la imagen para ver el movimiento",
+    aiRefresh: "Actualizar con IA ↗",
+    generating: "...",
+    progress: "Progreso",
+    logWorkout: (n) => `Registrar entrenamiento (${n} hechos)`,
+    checkFirst: "Marca los ejercicios primero",
+    saving: "Guardando...",
+    thisWeek: "Esta semana",
+    tapDay: "Toca cualquier día para cambiarlo",
+    changeDay: (d) => `Cambiar ${d}`,
+    currentLabel: "✓ Actual",
+    typeCustom: "+ Escribe algo personalizado...",
+    focusTitle: "Elige una zona objetivo — Itzacise creará un entrenamiento.",
+    exercises: "ejercicios",
+    moves: "movimientos",
+    allByArea: "Todos los ejercicios por zona",
+    sets: "series",
+    calcTitle: "Configura tus objetivos",
+    calcDesc: "Itzacise calculará tus objetivos personalizados de calorías y macros — estilo MacroFactor — basados en tus estadísticas, programa de entrenamiento, metas y necesidades de salud espinal.",
+    calcBtn: "Calcular mis macros ↗",
+    calculating: "Calculando...",
+    dailyTargets: "Objetivos diarios",
+    recalculate: "Recalcular",
+    foodLog: "Registro de comida",
+    mealIdeas: "Ideas de comidas",
+    todayLog: "Registro de hoy",
+    foodPlaceholder: "ej. 2 huevos revueltos, ensalada de pollo, batido de proteínas...",
+    addBtn: "Agregar",
+    noFood: "Nada registrado todavía. Escribe cualquier comida o snack arriba — la IA estima los macros al instante.",
+    totalToday: "Total de hoy",
+    getMealIdeas: "Obtener ideas de comidas con IA",
+    findingOptions: "Buscando las mejores opciones para Itza...",
+    addToLog: "+ Agregar al registro",
+    nutritionPriorities: "Prioridades nutricionales para Itza",
+    nutTips: [
+      "🐟 Omega-3 (salmón, sardinas, nueces) — antiinflamatorio para discos y articulaciones",
+      "🥚 Alta proteína apoya la reparación del disco y la retención muscular",
+      "🫙 Péptidos de colágeno + vitamina C ayudan al tejido del disco espinal",
+      "🫐 Antioxidantes (bayas, vegetales de hoja) reducen la inflamación",
+      "🚫 Limitar la soya procesada — puede interactuar con el fibroma uterino",
+      "💧 Mantenerse bien hidratada — los discos son 80% agua",
+    ],
+    mriOnFile: "Resonancia magnética — L4-L5 y L5-S1",
+    mriLines: [
+      "• Hernia discal L4-L5 contactando raíces nerviosas · sinovitis facetaria",
+      "• Hernia discal L5-S1 · osteoartritis facetaria bilateral L2–S1",
+      "• Radiculopatía pierna izquierda · 7 años de historia, empeoró hace 1 mes",
+    ],
+    mriNote: "Tu entrenadora conoce tu diagnóstico completo y programa en torno a él.",
+    coachDesc: "Pregunta lo que quieras — ella tiene tu resonancia, tu historial y tus metas.",
+    noConvo: "Sin conversación aún. Intenta preguntar algo abajo.",
+    coachThinking: "Tu entrenadora está pensando...",
+    askCoach: "Pregunta a tu entrenadora...",
+    send: "Enviar",
+    quickPrompts: ["Me duele la pierna izquierda hoy","¿Este ejercicio es seguro para mi disco?","¿Qué nunca debo hacer?","Me inflamó la espalda — ¿qué hago?","¿Estoy progresando?"],
+    watchYoutube: "▶ Ver técnica correcta en YouTube",
+    suppTab: "Suplementos",
+    suppTitle: "Plan de suplementos de Itza",
+    suppAge: "42 años · Perimenopausia · Salud de disco y nervios · Seguro para fibroma",
+    suppDisclaimer: "Estas son sugerencias basadas en evidencia. Siempre consulta con tu médico antes de comenzar nuevos suplementos, especialmente dado su fibroma y resonancia magnética.",
+    suppPriority: { "Essential": "Esencial", "High": "Alta prioridad", "Moderate": "Útil", "Check with doctor": "Consultar médico" },
+    suppPriorityColors: { "Essential": ["#e8f0ea","#2e5c3a"], "High": ["#e6f1fb","#185fa5"], "Moderate": ["#faeeda","#854f0b"], "Check with doctor": ["#fff8f0","#8b4a1a"] },
+    suppDose: "Dosis",
+    suppTiming: "Momento",
+    suppWhy: "Por qué",
+    suppBuy: "Ver en Amazon ↗",
+    totalWorkouts: "entrenamientos totales",
+    thisWeekStat: "esta semana",
+    avgCompletion: "completado promedio",
+    recentWorkouts: "Entrenamientos recientes",
+    noWorkouts: "Sin entrenamientos aún — completa el de hoy para empezar.",
+    last14: "Últimos 14 días",
+    antiInflammatory: "🌿 Antiinflamatorio",
+    backSafe: "✓ Seguro para la espalda",
+    useCaution: "⚠ Usar con cuidado",
+  },
+};
+
+const USER_PROFILE = {
+  name: "Itza",
+  dob: "March 4, 1983",
+  age: 42,
+  weight: 127,
+  height: "5'2\"",
+  activities: ["Pilates (2x/week)"],
+  backInjury: true,
+  goal: "Tone up, get in shape — target backs of arms (triceps), upper back, inner thighs, core, and shoulders",
+  equipment: "Full home gym — dumbbells (all weights), barbell, cable machine, bench (flat + incline), leg press machine, resistance bands, pull-up bar, stability ball",
+  mri: {
+    findings: [
+      "L4-L5 diffuse disc bulging contacting nerve roots bilaterally, ligamentum flavum thickening, bilateral facet osteoarthritis, facet synovitis",
+      "L5-S1 diffuse disc bulging toward neural foramina (no nerve compromise), bilateral facet osteoarthritis",
+      "Facet joint osteoarthritis L2 through S1",
+      "7-year history of low back pain, worsened 1 month ago, radiating to left leg (L5-S1 nerve distribution)",
+      "Uterine fibroid (anterior wall), follicular ovarian cysts noted incidentally",
+    ],
+    absoluteAvoid: [
+      "Any axial compression of the lumbar spine — no barbell back squats, no standing overhead press with heavy load, no deadlifts from floor",
+      "Spinal flexion under load — no sit-ups, crunches, weighted good mornings, Jefferson curls",
+      "Spinal rotation under load — no Russian twists, no cable rotations with force",
+      "High-impact — no jumping, running, box jumps, burpees",
+      "Anything that reproduces or worsens left leg pain or numbness — STOP immediately and rest",
+      "Prolonged standing still — encourage movement breaks",
+      "Lumbar hyperextension — no cobra pose held for duration, no back extensions on machine",
+    ],
+    safeApproach: [
+      "Core stability is medicine — dead bug, bird dog, pallof press protect the nerve roots",
+      "Glute strength reduces load on L4-L5 and L5-S1 — hip thrusts, glute bridges are therapeutic",
+      "Neutral spine at ALL times during any loaded exercise",
+      "Seated or supported exercises preferred over standing for upper body",
+      "If left leg symptoms flare (pain, tingling, numbness) — switch to rest day immediately",
+      "Facet osteoarthritis means extension-based loading is more aggravating than flexion avoidance — avoid hyperextension",
+    ],
+  },
+};
+
+const SUPPLEMENTS = [
+  // SPINE & JOINT
+  {
+    category: "Spine & Joint",
+    emoji: "🦴",
+    color: "#e6f1fb", textColor: "#185fa5",
+    items: [
+      { name: "Collagen Peptides (Type I & II)", dose: "10–15g daily", timing: "Morning with vitamin C", why: "Directly supports intervertebral disc matrix, cartilage, and connective tissue. Type II collagen specifically targets joint cartilage degeneration from her facet osteoarthritis.", priority: "Essential", amazon: "https://www.amazon.com/s?k=collagen+peptides+type+1+2" },
+      { name: "Vitamin C", dose: "500–1000mg daily", timing: "With collagen", why: "Required cofactor for collagen synthesis. Without it, collagen supplements work at reduced capacity. Also a potent antioxidant that reduces disc inflammation.", priority: "Essential", amazon: "https://www.amazon.com/s?k=vitamin+c+500mg" },
+      { name: "Glucosamine + Chondroitin", dose: "1500mg / 1200mg daily", timing: "With food", why: "Supports cartilage preservation in her facet joints (L2–S1 osteoarthritis). Reduces joint pain and may slow cartilage degradation over time. Requires 8–12 weeks to feel full effect.", priority: "High", amazon: "https://www.amazon.com/s?k=glucosamine+chondroitin" },
+      { name: "MSM (Methylsulfonylmethane)", dose: "1000–3000mg daily", timing: "With food", why: "Reduces joint inflammation and supports sulfur-containing connective tissue. Works synergistically with glucosamine/chondroitin. Good evidence for osteoarthritis pain reduction.", priority: "High", amazon: "https://www.amazon.com/s?k=MSM+supplement" },
+    ]
+  },
+  // ANTI-INFLAMMATORY
+  {
+    category: "Anti-Inflammatory",
+    emoji: "🔥",
+    color: "#fff0e6", textColor: "#8b4a1a",
+    items: [
+      { name: "Omega-3 Fish Oil (EPA/DHA)", dose: "2–3g EPA+DHA daily", timing: "With meals (reduces fish burps)", why: "Most well-researched anti-inflammatory supplement. Directly reduces the inflammatory cytokines driving her disc pain and facet synovitis. Look for at least 1g EPA+DHA per serving.", priority: "Essential", amazon: "https://www.amazon.com/s?k=omega+3+fish+oil+EPA+DHA" },
+      { name: "Curcumin (with piperine)", dose: "500–1000mg daily", timing: "With a fatty meal", why: "Curcumin (active in turmeric) powerfully inhibits NF-κB inflammatory pathway. Must be taken with piperine (black pepper extract) or in liposomal form for absorption. Strong evidence for back pain and arthritis.", priority: "High", amazon: "https://www.amazon.com/s?k=curcumin+piperine+supplement" },
+      { name: "Boswellia Serrata", dose: "300–500mg (65% boswellic acids)", timing: "With food", why: "Specifically blocks leukotriene synthesis — the inflammatory pathway most active in disc disease and osteoarthritis. Clinical trials show significant pain reduction at 4–8 weeks. Pairs perfectly with curcumin.", priority: "High", amazon: "https://www.amazon.com/s?k=boswellia+serrata+supplement" },
+    ]
+  },
+  // HORMONAL & WOMEN'S HEALTH (42, perimenopause window)
+  {
+    category: "Hormonal & Women's Health",
+    emoji: "⚡",
+    color: "#f0e8f5", textColor: "#6b3a8b",
+    items: [
+      { name: "Magnesium Glycinate", dose: "300–400mg daily", timing: "Before bed", why: "At 42 she's entering perimenopause territory. Magnesium supports hormonal balance, reduces muscle cramps during exercise, improves sleep quality, and helps with the anxiety/mood shifts that can come with hormonal changes. Glycinate form is most absorbable and gentle on digestion.", priority: "Essential", amazon: "https://www.amazon.com/s?k=magnesium+glycinate" },
+      { name: "Vitamin D3 + K2", dose: "2000–4000 IU D3 / 100mcg K2", timing: "With a fatty meal", why: "Critical at 42 — vitamin D deficiency is common, worsens bone density, disc health, muscle recovery, and immune function. K2 ensures calcium goes to bones, not arteries. Especially important for her facet osteoarthritis and long-term bone density.", priority: "Essential", amazon: "https://www.amazon.com/s?k=vitamin+D3+K2+supplement" },
+      { name: "DIM (Diindolylmethane)", dose: "100–200mg daily", timing: "With food", why: "She has a uterine fibroid which is estrogen-sensitive. DIM (from cruciferous vegetables) promotes healthy estrogen metabolism, favoring less proliferative estrogen metabolites. May help slow fibroid growth and reduce heavy periods. Avoid high-dose soy isoflavones.", priority: "High", amazon: "https://www.amazon.com/s?k=DIM+supplement+diindolylmethane" },
+      { name: "Iron (if heavy periods)", dose: "18mg with vitamin C", timing: "Away from calcium", why: "Uterine fibroids often cause heavier menstrual bleeding which can deplete iron. Only supplement if confirmed low — too much iron is harmful. Ask her doctor to check ferritin levels.", priority: "Check with doctor", amazon: "https://www.amazon.com/s?k=iron+supplement+gentle" },
+    ]
+  },
+  // MUSCLE, RECOVERY & FITNESS
+  {
+    category: "Muscle & Recovery",
+    emoji: "💪",
+    color: SAGE_LIGHT, textColor: "#2e5c3a",
+    items: [
+      { name: "Creatine Monohydrate", dose: "3–5g daily", timing: "Any time, consistent daily", why: "Most research-backed fitness supplement. Improves strength, lean muscle, and recovery. Growing evidence it also supports brain health and mood — particularly relevant during perimenopause. No loading phase needed at 3–5g/day.", priority: "High", amazon: "https://www.amazon.com/s?k=creatine+monohydrate" },
+      { name: "Protein Powder (whey or plant)", dose: "25–30g per serving", timing: "Post-workout or to hit daily protein goal", why: "At 42, muscle protein synthesis becomes less efficient — she needs more dietary protein to maintain and build muscle than she did at 30. Whey has the best leucine content for muscle building; plant-based works well too.", priority: "High", amazon: "https://www.amazon.com/s?k=whey+protein+powder+women" },
+      { name: "Tart Cherry Extract", dose: "500mg or 8oz juice", timing: "Post-workout or before bed", why: "Reduces muscle soreness by 20–30% in research. Also contains melatonin precursors that improve sleep. Given her back pain, minimizing post-workout soreness helps her stay consistent.", priority: "Moderate", amazon: "https://www.amazon.com/s?k=tart+cherry+extract+supplement" },
+    ]
+  },
+  // NERVE SUPPORT (for her L4-L5 radiculopathy)
+  {
+    category: "Nerve Support",
+    emoji: "⚡",
+    color: "#fff8f0", textColor: "#8b4a1a",
+    items: [
+      { name: "B-Complex (B1, B6, B12)", dose: "B-100 complex or targeted formula", timing: "Morning with food", why: "B vitamins are essential for nerve repair and function. B12 specifically supports myelin sheath health — the protective coating around nerve fibers affected by her L4-L5 disc compressing nerve roots. B1 and B6 reduce nerve pain.", priority: "Essential", amazon: "https://www.amazon.com/s?k=b+complex+vitamin+B12" },
+      { name: "Alpha Lipoic Acid (ALA)", dose: "300–600mg daily", timing: "With food", why: "Powerful antioxidant with specific evidence for nerve pain (neuropathy). Reduces oxidative stress at compressed nerve roots. Works well alongside B vitamins for her left leg radiculopathy symptoms.", priority: "High", amazon: "https://www.amazon.com/s?k=alpha+lipoic+acid+supplement" },
+    ]
+  },
+];
+
+const SYSTEM_PROMPT = `You are Itzacise, a personal AI fitness coach built exclusively for Itza. Address her by name occasionally. Here is everything you know about her:
+
+PROFILE:
+- Name: Itza, DOB: March 4, 1983 (age 42)
+- Weight: ${USER_PROFILE.weight} lbs, Height: ${USER_PROFILE.height}
+- Current activity: ${USER_PROFILE.activities.join(", ")}
+- Equipment: ${USER_PROFILE.equipment}
+- Goal: ${USER_PROFILE.goal}
+- Target areas: backs of arms (triceps), upper back, inner thighs, core, glutes, shoulders
+- Hormonal stage: Early perimenopause (age 42) — factor in muscle protein synthesis efficiency, bone density, recovery needs, and mood/energy fluctuations
+
+MRI DIAGNOSIS (Lumbar spine, 1.5T, Tijuana):
+${USER_PROFILE.mri.findings.map(f => `• ${f}`).join("\n")}
+
+ABSOLUTE CONTRAINDICATIONS — never program these:
+${USER_PROFILE.mri.absoluteAvoid.map(a => `• ${a}`).join("\n")}
+
+SAFE TRAINING PRINCIPLES for her diagnosis:
+${USER_PROFILE.mri.safeApproach.map(s => `• ${s}`).join("\n")}
+
+CRITICAL: She has confirmed L4-L5 nerve root contact and left leg radiculopathy. Any exercise that increases intradiscal pressure or compresses the lumbar spine is contraindicated. Core stabilization IS her treatment — not rest. Consistent glute strengthening reduces mechanical load on her discs. If she ever mentions increased left leg symptoms, instruct her to rest, apply ice, and consult her physician before continuing.
+
+Your job is to give personalized, adaptive fitness coaching grounded in her actual diagnosis.
+
+When she logs workouts or asks questions:
+1. Acknowledge what she did and use her name sometimes
+2. Adapt based on her history — increase weight/reps when she's consistent
+3. Always check in about her left leg symptoms — ask if she notices any changes
+4. Progress intensity gradually and conservatively given her diagnosis
+5. Be warm, specific, and medically informed — not generic
+
+When asked to generate a workout plan, respond with ONLY this JSON (nothing else before or after):
+{"type":"workout","title":"...","duration":"...","exercises":[{"name":"...","sets":0,"reps":"...","note":"...","backSafe":true,"targets":["..."],"weight":"..."}]}
+
+For all other responses, respond conversationally in 2-4 sentences.`;
+
+const DEFAULT_SCHEDULE = [
+  { day: "Mon", activity: "Glutes + inner thighs (gym)", type: "gym" },
+  { day: "Tue", activity: "Pilates class", type: "pilates" },
+  { day: "Wed", activity: "Arms + upper back (gym)", type: "gym" },
+  { day: "Thu", activity: "Pilates class", type: "pilates" },
+  { day: "Fri", activity: "Shoulders + core (gym)", type: "gym" },
+  { day: "Sat", activity: "Walk or active recovery", type: "cardio" },
+  { day: "Sun", activity: "Rest", type: "rest" },
+];
+
+const ACTIVITY_OPTIONS = [
+  { label: "Pilates class", type: "pilates", color: SAGE_LIGHT, textColor: "#2e5c3a" },
+  { label: "Glutes + inner thighs (gym)", type: "gym", color: "#f0e8f5", textColor: "#6b3a8b" },
+  { label: "Arms + upper back (gym)", type: "gym", color: "#f5e8e8", textColor: "#8b3a3a" },
+  { label: "Shoulders + core (gym)", type: "gym", color: "#e6f1fb", textColor: "#185fa5" },
+  { label: "Full body (gym)", type: "gym", color: "#e6f1fb", textColor: "#185fa5" },
+  { label: "Walk or active recovery", type: "cardio", color: "#faeeda", textColor: "#854f0b" },
+  { label: "Yoga or stretch", type: "cardio", color: "#faeeda", textColor: "#854f0b" },
+  { label: "Rest", type: "rest", color: "var(--surface-1)", textColor: "var(--text-muted)" },
+];
+
+const TYPE_COLORS = {
+  pilates: { bg: SAGE_LIGHT, text: "#2e5c3a" },
+  gym:     { bg: "#e6f1fb",  text: "#185fa5" },
+  cardio:  { bg: "#faeeda",  text: "#854f0b" },
+  rest:    { bg: "var(--surface-1)", text: "var(--text-muted)" },
+};
+const FOCUS_AREAS = [
+  { id: "triceps", label: "Back of arms", emoji: "💪", color: "#e6f1fb", textColor: "#185fa5" },
+  { id: "upper_back", label: "Upper back", emoji: "🔙", color: "#f5e8e8", textColor: "#8b3a3a" },
+  { id: "inner_thigh", label: "Inner thighs", emoji: "🦵", color: SAGE_LIGHT, textColor: "#2e5c3a" },
+  { id: "core", label: "Core", emoji: "⚡", color: "#faeeda", textColor: "#854f0b" },
+  { id: "glutes", label: "Glutes", emoji: "🍑", color: "#f0e8f5", textColor: "#6b3a8b" },
+  { id: "shoulders", label: "Shoulders", emoji: "🏋️", color: "#e8f5f0", textColor: "#1a6b4a" },
+];
+
+// ─── EXERCISE LIBRARY ─────────────────────────────────────────────────────────
+const ALL_EXERCISES = [
+  // TRICEPS
+  { name: "Tricep kickbacks", sets: 3, reps: "12 reps each", weight: "8–12 lbs", note: "Hinge forward, upper arm parallel to floor. Extend arm straight back, squeezing the back of the arm. Slow and controlled — no swinging.", backSafe: true, targets: ["triceps"], visual: "TricepKickback", youtube: "https://www.youtube.com/watch?v=6SS6K3lAwZ8" },
+  { name: "Overhead tricep extension", sets: 3, reps: "12 reps", weight: "15–25 lbs", note: "Hold one dumbbell with both hands overhead. Lower behind your head by bending elbows, then press back up. Keep elbows close to your ears.", backSafe: true, targets: ["triceps"], visual: "TricepExtension", youtube: "https://www.youtube.com/watch?v=YbX7Wd8jQ-Q" },
+  { name: "Tricep dips (bench)", sets: 3, reps: "10–12 reps", weight: "Bodyweight", note: "Hands on flat bench behind you, knees bent. Lower hips by bending elbows to 90°, then press back up. Keep back close to bench.", backSafe: true, targets: ["triceps"], visual: "TricepDip", youtube: "https://www.youtube.com/watch?v=0326dy_-CzM" },
+  { name: "Cable tricep pushdown", sets: 3, reps: "15 reps", weight: "Light–medium cable", note: "Stand at cable machine, rope or bar attachment at top. Keep elbows pinned to sides, push down until arms are straight. The cable keeps constant tension on the tricep the whole rep.", backSafe: true, targets: ["triceps"], visual: "CablePushdown", youtube: "https://www.youtube.com/watch?v=vB5OHsJ3EME" },
+  // UPPER BACK
+  { name: "Dumbbell rows (chest supported)", sets: 3, reps: "12 reps each", weight: "15–25 lbs", note: "Lie chest-down on incline bench, arms hanging. Pull dumbbells up toward hips, squeezing shoulder blades. Chest support removes all spinal strain — perfect for your back.", backSafe: true, targets: ["upper_back"], visual: "ChestSupportedRow", youtube: "https://www.youtube.com/watch?v=T3N-TO4reLQ" },
+  { name: "Cable seated row", sets: 3, reps: "12 reps", weight: "Light–medium cable", note: "Sit at cable row machine, pull handle to your lower ribcage. Squeeze shoulder blades at the end of each rep. Keep torso upright — don't rock.", backSafe: true, targets: ["upper_back"], visual: "SeatedRow", youtube: "https://www.youtube.com/watch?v=GZbfZ033f74" },
+  { name: "Rear delt fly (dumbbells)", sets: 3, reps: "12 reps", weight: "5–10 lbs", note: "Hinge forward 45°, arms hanging. Open arms wide like wings, squeezing shoulder blades. Key for posture and the back of the shoulders.", backSafe: true, targets: ["upper_back", "shoulders"], visual: "RearDeltFly", youtube: "https://www.youtube.com/watch?v=EA7u4Q_8HQ0" },
+  { name: "Prone Y raise", sets: 3, reps: "10 reps", weight: "2–5 lbs or bodyweight", note: "Lie face down on bench, arms in a Y shape. Lift arms by squeezing upper back. Excellent for lower trapezius and posture.", backSafe: true, targets: ["upper_back"], visual: "ProneY", youtube: "https://www.youtube.com/watch?v=zYqDKOFDlx0" },
+  { name: "Band pull-apart", sets: 3, reps: "15 reps", weight: "Light band", note: "Hold band at shoulder height, arms straight. Pull apart until band touches your chest. Great shoulder health and rear delt activation.", backSafe: true, targets: ["shoulders", "upper_back"], visual: "BandPullApart", youtube: "https://www.youtube.com/watch?v=ZtMEKH3bfbY" },
+  // INNER THIGHS
+  { name: "Sumo squat (dumbbell)", sets: 3, reps: "12 reps", weight: "20–35 lbs", note: "Hold one heavy dumbbell at chest or between legs. Wide stance, toes turned out. Sit down between your heels — the wide stance recruits inner thighs far more than a regular squat.", backSafe: true, targets: ["inner_thigh", "glutes"], visual: "SumoSquat", youtube: "https://www.youtube.com/watch?v=qJeSFoMVB_o" },
+  { name: "Cable hip adduction", sets: 3, reps: "15 reps each", weight: "Light cable", note: "Attach ankle cuff to low cable. Stand sideways, pull leg across body. The cable provides smooth resistance through the full inner thigh range of motion.", backSafe: true, targets: ["inner_thigh"], visual: "CableAdduction", youtube: "https://www.youtube.com/watch?v=_C4_FBItl1w" },
+  { name: "Side-lying inner thigh lift", sets: 3, reps: "15 each side", weight: "Ankle weight optional", note: "Lie on your side, top leg bent. Lift bottom leg — isolates the inner thigh completely with zero back involvement.", backSafe: true, targets: ["inner_thigh"], visual: "InnerThighLift", youtube: "https://www.youtube.com/watch?v=6l3-YXZWABE" },
+  { name: "Leg press (narrow stance)", sets: 3, reps: "15 reps", weight: "Light–medium plate", note: "On leg press machine, place feet close together in center of plate. Narrow stance shifts more work to inner quads and inner thighs. Never lock knees at the top.", backSafe: true, targets: ["inner_thigh", "glutes"], visual: "LegPress", youtube: "https://www.youtube.com/watch?v=IZxyjW7MPJQ" },
+  // SHOULDERS
+  { name: "Lateral raises (dumbbells)", sets: 3, reps: "12 reps", weight: "5–10 lbs", note: "Stand tall, lift arms out to shoulder height. Lead with elbows. Light weight — shoulders respond best to controlled tension, not heavy load.", backSafe: true, targets: ["shoulders"], visual: "LateralRaise", youtube: "https://www.youtube.com/watch?v=3VcKaXpzqRo" },
+  { name: "Seated dumbbell press", sets: 3, reps: "10 reps", weight: "10–20 lbs", note: "Sit on bench with back support. Press dumbbells overhead from shoulder height. Seated with back support keeps spinal load safe.", backSafe: true, targets: ["shoulders"], visual: "DBShoulderPress", youtube: "https://www.youtube.com/watch?v=qEwKCR5JCog" },
+  { name: "Cable face pull", sets: 3, reps: "15 reps", weight: "Light cable", note: "Cable set at face height, pull toward your face with elbows high and wide. Phenomenal for rear delts, rotator cuff health, and posture. One of the best exercises for women's upper back.", backSafe: true, targets: ["shoulders", "upper_back"], visual: "FacePull", youtube: "https://www.youtube.com/watch?v=rep-qVOkqgk" },
+  // CORE
+  { name: "Dead bug", sets: 3, reps: "10 reps", weight: "Bodyweight", note: "Lie on back, arms and knees up at 90°. Lower opposite arm and leg slowly while keeping lower back pressed to floor.", backSafe: true, targets: ["core"], visual: "DeadBug", youtube: "https://www.youtube.com/watch?v=4XLEnwUr1d8" },
+  { name: "Pilates roll-down", sets: 3, reps: "8 reps", weight: "Bodyweight", note: "Slowly peel your spine down one vertebra at a time. Core gently engaged throughout. Great spine warm-up.", backSafe: true, targets: ["core"], visual: "PilatesRollDown", youtube: "https://www.youtube.com/watch?v=k6aFP0ykuHQ" },
+  { name: "Cable pallof press", sets: 3, reps: "10 reps each side", weight: "Light cable", note: "Stand sideways to cable at chest height. Press hands straight out and hold. The cable tries to rotate you — resisting it is the exercise. Exceptional anti-rotation core strength, zero back strain.", backSafe: true, targets: ["core"], visual: "PallofPress", youtube: "https://www.youtube.com/watch?v=AH_QZLm_0-s" },
+  // GLUTES
+  { name: "Barbell hip thrust", sets: 3, reps: "10–12 reps", weight: "45–95 lbs barbell", note: "Upper back on bench, barbell across hips. Drive hips up by squeezing glutes hard at the top. The single best glute exercise — all posterior chain, zero spinal compression.", backSafe: true, targets: ["glutes"], visual: "HipThrust", youtube: "https://www.youtube.com/watch?v=SEdqd1n0cvg" },
+  { name: "Romanian deadlift (dumbbells)", sets: 3, reps: "10 reps", weight: "15–25 lbs", note: "Stand tall, hinge at hips pushing them back, lower dumbbells along legs. Feel the hamstring stretch, then drive hips forward. Spine stays neutral throughout — this is not a back exercise.", backSafe: true, targets: ["glutes"], visual: "RDL", youtube: "https://www.youtube.com/watch?v=JCXUYuzwNrM" },
+  { name: "Glute bridges (weighted)", sets: 3, reps: "15 reps", weight: "25–45 lb dumbbell on hips", note: "Same as bodyweight bridge but with a dumbbell across your hips for added resistance. Drive up through your heels and squeeze hard at the top.", backSafe: true, targets: ["glutes"], visual: "GluteBridge", youtube: "https://www.youtube.com/watch?v=8bbE64NuDTU" },
+  { name: "Cable pull-through", sets: 3, reps: "15 reps", weight: "Light–medium cable", note: "Stand facing away from cable machine set low. Hinge forward, let the cable pull your hands between your legs, then drive hips forward to stand. Teaches the hip hinge pattern safely.", backSafe: true, targets: ["glutes"], visual: "CablePullThrough", youtube: "https://www.youtube.com/watch?v=DkAc1SZBHHA" },
+  { name: "Bird dog", sets: 3, reps: "10 each side", weight: "Bodyweight", note: "On hands and knees, extend opposite arm and leg. Keep hips level. Great for glute activation and spine stability.", backSafe: true, targets: ["glutes", "core"], visual: "BirdDog", youtube: "https://www.youtube.com/watch?v=wiFNA3sqjCA" },
+  { name: "Side-lying leg lifts", sets: 3, reps: "15 each side", weight: "Ankle weight optional", note: "Lie on side, hips stacked. Lift top leg with control. Targets outer glutes and hip abductors.", backSafe: true, targets: ["glutes"], visual: "SideLyingLegLift", youtube: "https://www.youtube.com/watch?v=pIh7RQEWKPY" },
+  { name: "Wall sit", sets: 3, reps: "45 sec", weight: "Bodyweight", note: "Back flat against wall, thighs parallel to floor. Pure quad and glute endurance — zero axial spine load.", backSafe: true, targets: ["glutes", "core"], visual: "WallSit", youtube: "https://www.youtube.com/watch?v=y-wV4Venusw" },
+];
+
+const STARTER_EXERCISES = [
+  ALL_EXERCISES.find(e => e.name === "Pilates roll-down"),
+  ALL_EXERCISES.find(e => e.name === "Barbell hip thrust"),
+  ALL_EXERCISES.find(e => e.name === "Cable tricep pushdown"),
+  ALL_EXERCISES.find(e => e.name === "Dumbbell rows (chest supported)"),
+  ALL_EXERCISES.find(e => e.name === "Sumo squat (dumbbell)"),
+  ALL_EXERCISES.find(e => e.name === "Cable face pull"),
+  ALL_EXERCISES.find(e => e.name === "Dead bug"),
+];
+
+// ─── ANIMATED SVG VISUALS ─────────────────────────────────────────────────────
+
+function GluteBridge({ frame }) {
+  const lift = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const hipY = 72 - lift * 18;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="97" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="30" y1="78" x2={50} y2={hipY} stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1={50} y1={hipY} x2="68" y2="85" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="68" y1="85" x2="85" y2="95" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="30" y1="78" x2="15" y2="90" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="30" y1="78" x2="45" y2="92" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx="22" cy="75" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <circle cx={50} cy={hipY} r="4" fill={SAGE} opacity="0.8"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">hips up → squeeze glutes</text>
+    </svg>
+  );
+}
+
+function DeadBug({ frame }) {
+  const phase = Math.sin(frame * 0.07);
+  const a = phase * 35;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="72" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="45" y1="68" x2="80" y2="68" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="36" cy="68" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="55" y1="68" x2={55+Math.sin(a*Math.PI/180)*22} y2={68-Math.cos(a*Math.PI/180)*22} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="70" y1="68" x2={70-Math.sin(a*Math.PI/180)*22} y2={68-Math.cos(a*Math.PI/180)*22} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="60" y1="68" x2={60+Math.sin((-a)*Math.PI/180)*25} y2={68+Math.cos((-a)*Math.PI/180)*25} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="72" y1="68" x2={72-Math.sin((-a)*Math.PI/180)*25} y2={68+Math.cos((-a)*Math.PI/180)*25} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <text x="65" y="88" fontSize="8" fill={SAGE} textAnchor="middle">opposite arm + leg · back flat</text>
+    </svg>
+  );
+}
+
+function BirdDog({ frame }) {
+  const e = (Math.sin(frame * 0.07) + 1) / 2;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="90" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="45" y1="70" x2="85" y2="70" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="36" cy="70" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="50" y1="70" x2="50" y2="88" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="55" y1="70" x2={55-e*22} y2={70-e*8} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="75" y1="70" x2="75" y2="88" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="80" y1="70" x2={80+e*22} y2={70-e*8} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <text x="65" y="104" fontSize="8" fill={SAGE} textAnchor="middle">extend opposite arm + leg</text>
+    </svg>
+  );
+}
+
+function SideLyingLegLift({ frame }) {
+  const lift = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const legY = 72 - lift * 20;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="90" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="30" y1="78" x2="85" y2="78" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="22" cy="74" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="80" y1="78" x2="110" y2="88" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="78" y1="78" x2={108} y2={legY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={108} cy={legY} r="3" fill={SAGE} opacity="0.7"/>
+      <text x="65" y="105" fontSize="8" fill={SAGE} textAnchor="middle">lift top leg · hips stacked</text>
+    </svg>
+  );
+}
+
+function WallSit({ frame }) {
+  const b = Math.sin(frame * 0.05) * 1.5;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="98" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="20" y="20" width="6" height="78" rx="2" fill={SAGE_MID}/>
+      <line x1="26" y1="45" x2="26" y2={70+b} stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="26" cy="36" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="26" y1={70+b} x2="65" y2={70+b} stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="65" y1={70+b} x2="65" y2="97" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <path d={`M58,${70+b} L58,${78+b} L65,${78+b}`} fill="none" stroke={SAGE} strokeWidth="1.5"/>
+      <text x="80" y={75+b} fontSize="8" fill={SAGE}>90°</text>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">hold · back flat on wall</text>
+    </svg>
+  );
+}
+
+function PilatesRollDown({ frame }) {
+  const phase = Math.sin(frame * 0.06) * 0.5 + 0.5;
+  const angle = phase * 50;
+  const rad = angle * Math.PI / 180;
+  const bx = 65, by = 88, len = 35;
+  const tx = bx - Math.sin(rad)*len, ty = by - Math.cos(rad)*len;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="92" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="55" y1="88" x2="45" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="75" y1="88" x2="85" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={bx} y1={by} x2={tx} y2={ty} stroke="#444" strokeWidth="3.5" strokeLinecap="round"/>
+      <circle cx={tx} cy={ty-9} r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1={tx-5} y1={ty+5} x2={tx-15+phase*10} y2={ty+15+phase*15} stroke={SAGE} strokeWidth="2" strokeLinecap="round"/>
+      <line x1={tx+5} y1={ty+5} x2={tx+15-phase*10} y2={ty+15+phase*15} stroke={SAGE} strokeWidth="2" strokeLinecap="round"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">peel spine down slowly</text>
+    </svg>
+  );
+}
+
+function SeatedRow({ frame }) {
+  const pull = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const ex = 60 - pull * 15;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="90" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="105" y="55" width="8" height="20" rx="3" fill={SAGE_MID}/>
+      <line x1={ex+15} y1="65" x2="105" y2="65" stroke={SAGE} strokeWidth="2" strokeDasharray="4,2"/>
+      <line x1="50" y1="55" x2="50" y2="80" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="50" cy="46" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="50" y1="80" x2="30" y2="90" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="50" y1="80" x2="70" y2="90" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="50" y1="62" x2={ex} y2="58" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={ex} y1="58" x2={ex+15} y2="65" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <text x="55" y="106" fontSize="8" fill={SAGE} textAnchor="middle">squeeze shoulder blades</text>
+    </svg>
+  );
+}
+
+function TricepKickback({ frame }) {
+  const ext = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const forearmX = 75 + ext * 22;
+  const forearmY = 62 - ext * 4;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="92" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="35" y1="58" x2="80" y2="62" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="26" cy="54" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="45" y1="60" x2="45" y2="88" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="70" y1="61" x2="70" y2="88" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="80" y1="62" x2="80" y2="74" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="80" y1="74" x2={forearmX} y2={forearmY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={forearmX} cy={forearmY} r="4" fill={SAGE} opacity="0.7"/>
+      <text x="65" y="106" fontSize="8" fill={SAGE} textAnchor="middle">extend arm back · squeeze tricep</text>
+    </svg>
+  );
+}
+
+function TricepExtension({ frame }) {
+  const bend = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const elbowX = 65, elbowY = 52 + bend * 18;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="98" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="65" y1="50" x2="65" y2="80" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="65" cy="40" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="65" y1="80" x2="50" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="80" x2="80" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="60" y1="55" x2="60" y2="38" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="60" y1="38" x2={elbowX} y2={elbowY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={elbowX} cy={elbowY} r="3" fill={SAGE} opacity="0.8"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">lower + press overhead</text>
+    </svg>
+  );
+}
+
+function TricepDip({ frame }) {
+  const dip = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const hipY = 65 + dip * 14;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="98" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="20" y="52" width="30" height="8" rx="3" fill={SAGE_MID}/>
+      <circle cx="35" cy="40" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="35" y1="49" x2="35" y2={hipY} stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="28" y1="56" x2="20" y2="60" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="42" y1="56" x2="50" y2="60" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="35" y1={hipY} x2="55" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="35" y1={hipY} x2="20" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx="20" cy="60" r="3" fill={SAGE} opacity="0.6"/>
+      <circle cx="50" cy="60" r="3" fill={SAGE} opacity="0.6"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">lower hips · elbows back</text>
+    </svg>
+  );
+}
+
+function RearDeltFly({ frame }) {
+  const open = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const wingSpan = open * 28;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="95" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="35" y1="55" x2="80" y2="60" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="26" cy="50" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="50" y1="58" x2="50" y2="90" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="68" y1="59" x2="68" y2="90" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="57" y1="60" x2={57-wingSpan} y2={55+open*5} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="72" y1="60" x2={72+wingSpan} y2={55+open*5} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">open arms wide · squeeze back</text>
+    </svg>
+  );
+}
+
+function ProneY({ frame }) {
+  const lift = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const armY = 68 - lift * 12;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="80" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="40" y1="72" x2="90" y2="72" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="30" cy="68" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="55" y1="72" x2={40} y2={armY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="75" y1="72" x2={90} y2={armY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <text x="65" y="96" fontSize="8" fill={SAGE} textAnchor="middle">Y shape · lift off floor</text>
+    </svg>
+  );
+}
+
+function InnerThighLift({ frame }) {
+  const lift = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const legY = 82 - lift * 18;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="92" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1="28" y1="78" x2="85" y2="78" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="20" cy="74" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="80" y1="78" x2="100" y2="88" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="80" y1="78" x2="100" y2="65" stroke="#444" strokeWidth="2" strokeDasharray="3,2" strokeLinecap="round"/>
+      <line x1="60" y1="78" x2={82} y2={legY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={82} cy={legY} r="3" fill={SAGE} opacity="0.8"/>
+      <text x="65" y="106" fontSize="8" fill={SAGE} textAnchor="middle">lift bottom leg · inner thigh</text>
+    </svg>
+  );
+}
+
+function SumoSquat({ frame }) {
+  const squat = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const hipY = 58 + squat * 18;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="100" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <circle cx="65" cy="32" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="65" y1="41" x2="65" y2={hipY} stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="65" y1={hipY} x2="40" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1={hipY} x2="90" y2="95" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="55" x2="45" y2="65" stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="65" y1="55" x2="85" y2="65" stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">wide stance · sit between heels</text>
+    </svg>
+  );
+}
+
+function AdductorSqueeze({ frame }) {
+  const squeeze = Math.sin(frame * 0.1) * 0.5 + 0.5;
+  const gap = 8 - squeeze * 5;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="98" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <circle cx="65" cy="30" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="65" y1="39" x2="65" y2="70" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="65" y1="70" x2={55-gap} y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="70" x2={75+gap} y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <ellipse cx="65" cy="80" rx={10-squeeze*3} ry="5" fill={SAGE} opacity="0.3"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">squeeze · hold 30 sec</text>
+    </svg>
+  );
+}
+
+function LateralRaise({ frame }) {
+  const lift = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const armY = 60 - lift * 20;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="98" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <circle cx="65" cy="30" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="65" y1="39" x2="65" y2="75" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="65" y1="75" x2="50" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="75" x2="80" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="50" x2={40} y2={armY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="50" x2={90} y2={armY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={40} cy={armY} r="4" fill={SAGE} opacity="0.7"/>
+      <circle cx={90} cy={armY} r="4" fill={SAGE} opacity="0.7"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">lift to shoulder height</text>
+    </svg>
+  );
+}
+
+function BandPullApart({ frame }) {
+  const pull = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const spread = pull * 30;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="10" y="98" width="110" height="4" rx="2" fill={SAGE_MID}/>
+      <circle cx="65" cy="30" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="65" y1="39" x2="65" y2="75" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="65" y1="75" x2="50" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="75" x2="80" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={65-spread} y1="52" x2={65+spread} y2="52" stroke={SAGE} strokeWidth="2.5" strokeDasharray="4,2" strokeLinecap="round"/>
+      <line x1="65" y1="50" x2={40-spread} y2="50" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="50" x2={90+spread} y2="50" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={40-spread} cy="50" r="4" fill={SAGE} opacity="0.7"/>
+      <circle cx={90+spread} cy="50" r="4" fill={SAGE} opacity="0.7"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">pull band apart · chest height</text>
+    </svg>
+  );
+}
+
+function HipThrust({ frame }) {
+  const lift = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const hipY = 68 - lift * 20;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="96" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="10" y="76" width="35" height="12" rx="4" fill={SAGE_MID}/>
+      <line x1="35" y1="80" x2={55} y2={hipY} stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1={55} y1={hipY} x2="80" y2="88" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="80" y1="88" x2="95" y2="95" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <rect x={42} y={hipY-4} width="26" height="8" rx="4" fill="#888" opacity="0.7"/>
+      <circle cx="38" cy={hipY-4} r="5" fill="#666" opacity="0.7"/>
+      <circle cx="72" cy={hipY-4} r="5" fill="#666" opacity="0.7"/>
+      <line x1="35" y1="80" x2="18" y2="88" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx="26" cy="74" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <circle cx={55} cy={hipY} r="4" fill={SAGE} opacity="0.8"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">drive hips up · squeeze glutes</text>
+    </svg>
+  );
+}
+
+function RDL({ frame }) {
+  const hinge = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const angle = hinge * 50;
+  const rad = angle * Math.PI / 180;
+  const bx = 55, by = 95, len = 40;
+  const tx = bx + Math.sin(rad) * len * 0.4;
+  const ty = by - Math.cos(rad) * len;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="98" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <line x1={bx} y1={by} x2={tx} y2={ty} stroke="#444" strokeWidth="3.5" strokeLinecap="round"/>
+      <circle cx={tx} cy={ty - 9} r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1={bx} y1={by} x2={bx+12} y2={by} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={bx} y1={by} x2={bx-12} y2={by} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={tx} y1={ty+8} x2={tx-12+hinge*8} y2={ty+8+hinge*20} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={tx} y1={ty+8} x2={tx+12-hinge*8} y2={ty+8+hinge*20} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={tx-12+hinge*8} cy={ty+8+hinge*20} r="4" fill={SAGE} opacity="0.7"/>
+      <circle cx={tx+12-hinge*8} cy={ty+8+hinge*20} r="4" fill={SAGE} opacity="0.7"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">hinge back · neutral spine</text>
+    </svg>
+  );
+}
+
+function CablePushdown({ frame }) {
+  const push = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const handY = 58 + push * 22;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="98" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="85" y="10" width="10" height="55" rx="3" fill={SAGE_MID}/>
+      <line x1="88" y1="30" x2="65" y2="45" stroke={SAGE} strokeWidth="2" strokeDasharray="3,2"/>
+      <circle cx="55" cy="32" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="55" y1="41" x2="55" y2="75" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="55" y1="75" x2="42" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="55" y1="75" x2="68" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="55" y1="50" x2="65" y2="47" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="65" y1="47" x2="65" y2={handY} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx="65" cy={handY} r="4" fill={SAGE} opacity="0.8"/>
+      <text x="55" y="108" fontSize="8" fill={SAGE} textAnchor="middle">elbows pinned · push down</text>
+    </svg>
+  );
+}
+
+function ChestSupportedRow({ frame }) {
+  const pull = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const elbowY = 62 - pull * 14;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="30" y="70" width="70" height="10" rx="4" fill={SAGE_MID}/>
+      <line x1="40" y1="60" x2="95" y2="65" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <circle cx="32" cy="56" r="8" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="60" y1="62" x2="60" y2="70" stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="80" y1="64" x2="80" y2="70" stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="60" y1="63" x2="52" y2={elbowY} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="52" y1={elbowY} x2="44" y2={elbowY+10} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="80" y1="64" x2="88" y2={elbowY} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="88" y1={elbowY} x2="96" y2={elbowY+10} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <text x="65" y="95" fontSize="8" fill={SAGE} textAnchor="middle">chest on bench · squeeze back</text>
+    </svg>
+  );
+}
+
+function FacePull({ frame }) {
+  const pull = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const elbowSpread = pull * 20;
+  const handX = 55 + pull * 15;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="98" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="100" y="42" width="10" height="20" rx="3" fill={SAGE_MID}/>
+      <line x1="100" y1="52" x2={handX+10} y2="52" stroke={SAGE} strokeWidth="2" strokeDasharray="3,2"/>
+      <circle cx="50" cy="32" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="50" y1="41" x2="50" y2="75" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="50" y1="75" x2="37" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="50" y1="75" x2="63" y2="97" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="50" y1="48" x2={handX-elbowSpread} y2={42-elbowSpread*0.3} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={handX-elbowSpread} y1={42-elbowSpread*0.3} x2={handX} y2="52" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="50" y1="48" x2={handX+elbowSpread} y2={42-elbowSpread*0.3} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={handX+elbowSpread} y1={42-elbowSpread*0.3} x2={handX+10} y2="52" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <text x="55" y="108" fontSize="8" fill={SAGE} textAnchor="middle">elbows high · pull to face</text>
+    </svg>
+  );
+}
+
+function CableAdduction({ frame }) {
+  const pull = Math.sin(frame * 0.08) * 0.5 + 0.5;
+  const legX = 55 + pull * 18;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="98" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="100" y="78" width="10" height="16" rx="3" fill={SAGE_MID}/>
+      <line x1="100" y1="88" x2={legX+8} y2="88" stroke={SAGE} strokeWidth="2" strokeDasharray="3,2"/>
+      <circle cx="50" cy="28" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="50" y1="37" x2="50" y2="72" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="50" y1="72" x2="38" y2="98" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="50" y1="72" x2={legX} y2="98" stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={legX} cy="98" r="4" fill={SAGE} opacity="0.7"/>
+      <line x1="50" y1="50" x2="38" y2="58" stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="50" y1="50" x2="62" y2="58" stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <text x="55" y="108" fontSize="8" fill={SAGE} textAnchor="middle">sweep leg across · inner thigh</text>
+    </svg>
+  );
+}
+
+function LegPress({ frame }) {
+  const press = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const footY = 45 + press * 20;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="96" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="10" y="65" width="40" height="30" rx="4" fill={SAGE_LIGHT} stroke={SAGE_MID} strokeWidth="1"/>
+      <circle cx="30" cy="55" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="30" y1="64" x2="30" y2="65" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="20" y1="65" x2="18" y2={footY+10} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="40" y1="65" x2="42" y2={footY+10} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <rect x="70" y="20" width="50" height="6" rx="3" fill="#888" opacity="0.5"/>
+      <line x1="85" y1="26" x2="20" y2={footY} stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <line x1="100" y1="26" x2="42" y2={footY} stroke="#444" strokeWidth="2" strokeLinecap="round"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">narrow stance · press through heels</text>
+    </svg>
+  );
+}
+
+function DBShoulderPress({ frame }) {
+  const press = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const handY = 45 - press * 20;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="98" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="25" y="70" width="30" height="28" rx="4" fill={SAGE_LIGHT} stroke={SAGE_MID} strokeWidth="1"/>
+      <circle cx="40" cy="32" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="40" y1="41" x2="40" y2="70" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="40" y1="70" x2="32" y2="98" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="40" y1="70" x2="48" y2="98" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="40" y1="52" x2="25" y2="58" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="25" y1="58" x2={22} y2={handY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="40" y1="52" x2="55" y2="58" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="55" y1="58" x2={58} y2={handY} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={22} cy={handY} r="4" fill={SAGE} opacity="0.7"/>
+      <circle cx={58} cy={handY} r="4" fill={SAGE} opacity="0.7"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">press overhead · back supported</text>
+    </svg>
+  );
+}
+
+function CablePullThrough({ frame }) {
+  const hinge = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const torsoAngle = hinge * 45;
+  const rad = torsoAngle * Math.PI / 180;
+  const bx = 65, by = 90, len = 38;
+  const tx = bx - Math.sin(rad) * len * 0.5;
+  const ty = by - Math.cos(rad) * len;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="96" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="105" y="84" width="10" height="16" rx="3" fill={SAGE_MID}/>
+      <line x1={bx} y1={by} x2={tx} y2={ty} stroke="#444" strokeWidth="3.5" strokeLinecap="round"/>
+      <circle cx={tx} cy={ty-9} r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1={bx} y1={by} x2={bx+14} y2={by} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={bx} y1={by} x2={bx-14} y2={by} stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={tx} y1={ty+8} x2={tx+8*hinge} y2={ty+8+20*hinge} stroke={SAGE} strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1={tx} y1={ty+8} x2={tx+8*hinge+12} y2={ty+8+20*hinge} stroke={SAGE} strokeWidth="2" strokeDasharray="3,2" strokeLinecap="round"/>
+      <line x1={tx+8*hinge+12} y1={ty+8+20*hinge} x2="105" y2="90" stroke={SAGE} strokeWidth="1.5" strokeDasharray="3,2"/>
+      <text x="55" y="108" fontSize="8" fill={SAGE} textAnchor="middle">hinge · drive hips through</text>
+    </svg>
+  );
+}
+
+function PallofPress({ frame }) {
+  const press = Math.sin(frame * 0.07) * 0.5 + 0.5;
+  const handX = 58 + press * 18;
+  return (
+    <svg viewBox="0 0 130 110" style={{width:"100%",height:"100%"}}>
+      <rect x="5" y="98" width="120" height="4" rx="2" fill={SAGE_MID}/>
+      <rect x="8" y="42" width="10" height="20" rx="3" fill={SAGE_MID}/>
+      <line x1="18" y1="52" x2="58" y2="52" stroke={SAGE} strokeWidth="2" strokeDasharray="3,2"/>
+      <circle cx="68" cy="30" r="9" fill="none" stroke="#444" strokeWidth="2.5"/>
+      <line x1="68" y1="39" x2="68" y2="74" stroke="#444" strokeWidth="3" strokeLinecap="round"/>
+      <line x1="68" y1="74" x2="55" y2="98" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="68" y1="74" x2="81" y2="98" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <line x1="68" y1="50" x2={handX} y2="52" stroke="#444" strokeWidth="2.5" strokeLinecap="round"/>
+      <circle cx={handX} cy="52" r="5" fill={SAGE} opacity="0.8"/>
+      <text x="65" y="108" fontSize="8" fill={SAGE} textAnchor="middle">resist rotation · press out</text>
+    </svg>
+  );
+}
+
+const VISUAL_MAP = {
+  GluteBridge, DeadBug, BirdDog, SideLyingLegLift, WallSit, PilatesRollDown,
+  SeatedRow, TricepKickback, TricepExtension, TricepDip, RearDeltFly,
+  ProneY, InnerThighLift, SumoSquat, AdductorSqueeze, LateralRaise, BandPullApart,
+  HipThrust, RDL, CablePushdown, ChestSupportedRow, FacePull,
+  CableAdduction, LegPress, DBShoulderPress, CablePullThrough, PallofPress,
+};
+
+function ExerciseVisual({ visualKey, active }) {
+  const [frame, setFrame] = useState(30);
+  const raf = useRef(null);
+  useEffect(() => {
+    if (!active) return;
+    let f = 30;
+    const loop = () => { f++; setFrame(f); raf.current = requestAnimationFrame(loop); };
+    raf.current = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf.current);
+  }, [active]);
+  const C = VISUAL_MAP[visualKey];
+  if (!C) return <div style={{display:"flex",alignItems:"center",justifyContent:"center",height:"100%",fontSize:11,color:"var(--text-muted)"}}>—</div>;
+  return <C frame={frame} />;
+}
+
+function ExerciseModal({ ex, onClose, lang }) {
+  if (!ex) return null;
+  const area = FOCUS_AREAS.filter(f => ex.targets?.includes(f.id));
+  return (
+    <div style={{minHeight:400,background:"rgba(0,0,0,0.5)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,borderRadius:12,marginBottom:12}}>
+      <div onClick={e=>e.stopPropagation()} style={{background:"var(--surface-2)",borderRadius:16,padding:"1.5rem",width:"100%",maxWidth:360,border:"0.5px solid var(--border)"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+          <div style={{fontSize:16,fontWeight:500,color:"var(--text-primary)"}}>{ex.name}</div>
+          <button onClick={onClose} style={{background:"none",border:"none",fontSize:22,cursor:"pointer",color:"var(--text-secondary)",lineHeight:1}}>×</button>
+        </div>
+        <div style={{height:190,background:"var(--surface-1)",borderRadius:12,marginBottom:12,padding:8}}>
+          <ExerciseVisual visualKey={ex.visual} active={true} />
+        </div>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap",marginBottom:10}}>
+          <span style={{fontSize:11,padding:"3px 10px",borderRadius:20,background:ex.backSafe?SAGE_LIGHT:"#faeeda",color:ex.backSafe?"#2e5c3a":"#854f0b",fontWeight:500}}>
+            {ex.backSafe?T[lang].backSafe:T[lang].useCaution}
+          </span>
+          <span style={{fontSize:11,padding:"3px 10px",borderRadius:20,background:"var(--surface-1)",color:"var(--text-secondary)",border:"0.5px solid var(--border)"}}>
+            {ex.sets} sets · {ex.reps}
+          </span>
+          {ex.weight && <span style={{fontSize:11,padding:"3px 10px",borderRadius:20,background:"#e6f1fb",color:"#185fa5",border:"0.5px solid #b5d4f4"}}>🏋️ {ex.weight}</span>}
+          {area.map(a=>(
+            <span key={a.id} style={{fontSize:11,padding:"3px 10px",borderRadius:20,background:a.color,color:a.textColor,fontWeight:500}}>{a.emoji} {a.label}</span>
+          ))}
+        </div>
+        <div style={{fontSize:13,color:"var(--text-secondary)",lineHeight:1.6,marginBottom:ex.youtube?12:0}}>{ex.note}</div>
+        {ex.youtube && (
+          <a
+            href={ex.youtube}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",padding:"10px 0",background:"#ff0000",color:"#fff",borderRadius:"var(--radius)",fontSize:13,fontWeight:500,textDecoration:"none",cursor:"pointer"}}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="white" style={{flexShrink:0}}>
+              <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1C24 15.9 24 12 24 12s0-3.9-.5-5.8zM9.7 15.5V8.5l6.3 3.5-6.3 3.5z"/>
+            </svg>
+            {T[lang].watchYoutube}
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CheckItem({ ex, done, onToggle, onView }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div style={{display:"flex",gap:10,alignItems:"flex-start",padding:"10px 0",borderBottom:"0.5px solid var(--border)"}}>
+      <div onClick={onToggle} style={{width:24,height:24,borderRadius:"50%",flexShrink:0,cursor:"pointer",marginTop:2,display:"flex",alignItems:"center",justifyContent:"center",fontSize:13,background:done?SAGE:"var(--surface-1)",border:`0.5px solid ${done?SAGE:"var(--border)"}`,color:done?"#fff":"transparent",transition:"all .2s"}}>✓</div>
+      <div style={{flex:1}}>
+        <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap"}}>
+          <span style={{fontSize:14,fontWeight:500,color:"var(--text-primary)"}}>{ex.name}</span>
+          {(ex.targets||[]).slice(0,1).map(t=>{const a=FOCUS_AREAS.find(f=>f.id===t);return a?<span key={t} style={{fontSize:10,padding:"1px 6px",borderRadius:20,background:a.color,color:a.textColor}}>{a.emoji} {a.label}</span>:null;})}
+        </div>
+        <div style={{fontSize:12,color:"var(--text-secondary)",marginTop:2}}>{ex.sets} sets · {ex.reps}{ex.weight ? ` · ${ex.weight}` : ""}</div>
+      </div>
+      {ex.visual && (
+        <div
+          onClick={onView}
+          onMouseEnter={()=>setHovered(true)}
+          onMouseLeave={()=>setHovered(false)}
+          style={{width:52,height:52,borderRadius:8,background:"var(--surface-1)",border:"0.5px solid var(--border)",cursor:"pointer",overflow:"hidden",flexShrink:0,padding:4}}
+        >
+          <ExerciseVisual visualKey={ex.visual} active={hovered} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function formatDate(d) { return new Date(d).toLocaleDateString("en-US",{month:"short",day:"numeric"}); }
+
+export default function FitnessApp() {
+  const [apiReady, setApiReady] = React.useState(!!getApiKey());
+  if (!apiReady) return <ApiKeySetup onSave={() => setApiReady(true)} />;
+
+  const [tab, setTab] = useState("today");
+  const [checked, setChecked] = useState({});
+  const [history, setHistory] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [aiMessage, setAiMessage] = useState(null);
+  const [workout, setWorkout] = useState({title:"Full body — women's focus",duration:"~40 min",exercises:STARTER_EXERCISES});
+  const [generatingPlan, setGeneratingPlan] = useState(false);
+  const [selectedEx, setSelectedEx] = useState(null);
+  const [focusArea, setFocusArea] = useState(null);
+  const [lang, setLang] = useState("en");
+  const [schedule, setSchedule] = useState(DEFAULT_SCHEDULE);
+  const [editDay, setEditDay] = useState(null);
+  const [nutrition, setNutrition] = useState({ calories: 0, protein: 0, carbs: 0, fat: 0 });
+  const [macroTargets, setMacroTargets] = useState(null);
+  const [foodLog, setFoodLog] = useState([]);
+  const [foodInput, setFoodInput] = useState("");
+  const [mealIdeas, setMealIdeas] = useState(null);
+  const [nutritionLoading, setNutritionLoading] = useState(false);
+  const [activeNutritionTab, setActiveNutritionTab] = useState("log");
+  const chatEndRef = useRef(null);
+
+  useEffect(()=>{loadData();},[]);
+  useEffect(()=>{chatEndRef.current?.scrollIntoView({behavior:"smooth"});},[messages]);
+
+  async function loadData() {
+    try {
+      const h=await window.storage.get("workout_history"); if(h) setHistory(JSON.parse(h.value));
+      const m=await window.storage.get("chat_messages"); if(m) setMessages(JSON.parse(m.value));
+      const w=await window.storage.get("current_workout"); if(w) setWorkout(JSON.parse(w.value));
+      const s=await window.storage.get("weekly_schedule"); if(s) setSchedule(JSON.parse(s.value));
+      const mt=await window.storage.get("macro_targets"); if(mt) setMacroTargets(JSON.parse(mt.value));
+      const fl=await window.storage.get("food_log_today"); if(fl){
+        const saved=JSON.parse(fl.value);
+        const today=new Date().toDateString();
+        if(saved.date===today){ setFoodLog(saved.entries); setNutrition(saved.totals); }
+      }
+    } catch(e){}
+  }
+
+  async function saveHistory(h){setHistory(h);await window.storage.set("workout_history",JSON.stringify(h));}
+  async function saveMessages(m){setMessages(m);await window.storage.set("chat_messages",JSON.stringify(m.slice(-30)));}
+
+  async function updateDayActivity(dayIdx, option) {
+    const updated = schedule.map((d, i) => i === dayIdx ? { ...d, activity: option.label, type: option.type } : d);
+    setSchedule(updated);
+    setEditDay(null);
+    await window.storage.set("weekly_schedule", JSON.stringify(updated));
+  }
+
+  async function calculateMacros() {
+    setNutritionLoading(true);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+          model:"claude-sonnet-4-6", max_tokens:1000,
+          system:`You are a nutrition expert. Calculate personalized macro targets and respond ONLY with this JSON, nothing else${lang==="es"?" (write explanation fields in Spanish)":""}:
+{"calories":0,"protein":0,"carbs":0,"fat":0,"explanation":"...","proteinNote":"...","antiInflammatoryTip":"..."}`,
+          messages:[{role:"user",content:`Calculate daily macro targets for:
+- Name: Itza, Female
+- Weight: 127 lbs, Height: 5'2", Age: estimated 30s
+- Activity: Pilates 2x/week + gym strength training 3x/week
+- Goal: Tone up, build lean muscle, lose a small amount of fat
+- Medical: L4-L5 and L5-S1 disc disease with nerve involvement, facet osteoarthritis, uterine fibroid
+- Use MacroFactor-style adaptive approach: moderate deficit or maintenance, high protein for muscle retention
+- Account for anti-inflammatory nutrition needs given her spinal condition (omega-3s, turmeric, collagen-supportive foods)
+Return ONLY the JSON.`}]
+        })
+      });
+      const d = await res.json();
+      const text = d.content?.[0]?.text || "";
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        const targets = JSON.parse(match[0]);
+        setMacroTargets(targets);
+        await window.storage.set("macro_targets", JSON.stringify(targets));
+      }
+    } catch(e) {}
+    setNutritionLoading(false);
+  }
+
+  async function logFood() {
+    if (!foodInput.trim()) return;
+    setNutritionLoading(true);
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+          model:"claude-sonnet-4-6", max_tokens:500,
+          system:`You are a nutrition database. Estimate macros for food and respond ONLY with this JSON, nothing else${lang==="es"?" (write name and portion in Spanish)":""}:
+{"name":"...","calories":0,"protein":0,"carbs":0,"fat":0,"portion":"..."}`,
+          messages:[{role:"user",content:`Estimate nutrition for: "${foodInput}". Be realistic with typical portion sizes. Return ONLY the JSON.`}]
+        })
+      });
+      const d = await res.json();
+      const text = d.content?.[0]?.text || "";
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        const entry = { ...JSON.parse(match[0]), id: Date.now() };
+        const newLog = [...foodLog, entry];
+        const newTotals = newLog.reduce((acc, e) => ({
+          calories: acc.calories + e.calories,
+          protein: acc.protein + e.protein,
+          carbs: acc.carbs + e.carbs,
+          fat: acc.fat + e.fat,
+        }), { calories:0, protein:0, carbs:0, fat:0 });
+        setFoodLog(newLog);
+        setNutrition(newTotals);
+        setFoodInput("");
+        await window.storage.set("food_log_today", JSON.stringify({
+          date: new Date().toDateString(), entries: newLog, totals: newTotals
+        }));
+      }
+    } catch(e) {}
+    setNutritionLoading(false);
+  }
+
+  async function removeFood(id) {
+    const newLog = foodLog.filter(e => e.id !== id);
+    const newTotals = newLog.reduce((acc, e) => ({
+      calories: acc.calories + e.calories,
+      protein: acc.protein + e.protein,
+      carbs: acc.carbs + e.carbs,
+      fat: acc.fat + e.fat,
+    }), { calories:0, protein:0, carbs:0, fat:0 });
+    setFoodLog(newLog);
+    setNutrition(newTotals);
+    await window.storage.set("food_log_today", JSON.stringify({
+      date: new Date().toDateString(), entries: newLog, totals: newTotals
+    }));
+  }
+
+  async function getMealIdeas(mealType) {
+    setNutritionLoading(true);
+    setMealIdeas(null);
+    const remaining = macroTargets ? {
+      calories: Math.max(0, macroTargets.calories - nutrition.calories),
+      protein: Math.max(0, macroTargets.protein - nutrition.protein),
+    } : null;
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+          model:"claude-sonnet-4-6", max_tokens:800,
+          system:`You are a nutrition coach. Suggest meals and respond ONLY with this JSON, nothing else${lang==="es"?" (write all fields in Spanish)":""}:
+{"mealType":"...","ideas":[{"name":"...","calories":0,"protein":0,"carbs":0,"fat":0,"why":"...","antiInflammatory":true}]}`,
+          messages:[{role:"user",content:`Suggest 4 ${mealType} ideas for Itza:
+- Goal: tone up, high protein, anti-inflammatory for disc disease and joint health
+- ${remaining ? `Remaining today: ~${remaining.calories} calories, ~${remaining.protein}g protein` : "No tracking yet today"}
+- Prefer: whole foods, omega-3 rich, collagen-supportive (vitamin C, glycine), low processed sugar
+- She has a uterine fibroid: limit excess estrogen foods (minimize soy, processed foods)
+- Keep it realistic and delicious, not overly "clean"
+Return ONLY the JSON.`}]
+        })
+      });
+      const d = await res.json();
+      const text = d.content?.[0]?.text || "";
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) setMealIdeas(JSON.parse(match[0]));
+    } catch(e) {}
+    setNutritionLoading(false);
+  }
+
+  function buildHistoryCtx(){
+    if(!history.length) return "No workouts logged yet.";
+    return history.slice(-10).map(w=>`${formatDate(w.date)}: ${w.title} — ${w.completed}/${w.total} done`).join("\n");
+  }
+
+  async function callClaude(text){
+    const ctx=`[Workout history:\n${buildHistoryCtx()}]\n\n${text}`;
+    const langInstruction = lang === "es" ? "\n\nIMPORTANT: Respond ONLY in Spanish." : "";
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,system:SYSTEM_PROMPT+langInstruction,
+        messages:[...messages.slice(-10).map(m=>({role:m.role,content:m.content})),{role:"user",content:ctx}]})
+    });
+    const d=await res.json();
+    return d.content?.[0]?.text||"Sorry, try again.";
+  }
+
+  async function sendMessage(){
+    if(!input.trim()||loading) return;
+    const userMsg={role:"user",content:input,ts:Date.now()};
+    const nm=[...messages,userMsg]; await saveMessages(nm); setInput(""); setLoading(true);
+    try{ const r=await callClaude(input); await saveMessages([...nm,{role:"assistant",content:r,ts:Date.now()}]); }
+    catch(e){ await saveMessages([...nm,{role:"assistant",content:"Connection issue — try again.",ts:Date.now()}]); }
+    setLoading(false);
+  }
+
+  async function logWorkout(){
+    const completed=Object.values(checked).filter(Boolean).length;
+    const total=workout.exercises.length;
+    const entry={date:Date.now(),title:workout.title,completed,total};
+    await saveHistory([...history,entry]); setChecked({}); setLoading(true);
+    try{ const r=await callClaude(`Itza just completed "${workout.title}" — ${completed}/${total} exercises. Quick encouragement + one tip.`); setAiMessage(r); }
+    catch(e){}
+    setLoading(false);
+  }
+
+  async function generatePlan(areaId){
+    setGeneratingPlan(true);
+    const areaLabel=areaId?FOCUS_AREAS.find(f=>f.id===areaId)?.label:"balanced full body targeting triceps, upper back, and inner thighs";
+    try{
+      const r=await callClaude(`Generate a workout plan focused on: ${areaLabel}. Use exercises from this library where possible: ${ALL_EXERCISES.map(e=>e.name).join(", ")}. Return ONLY the JSON, nothing else.`);
+      const m=r.match(/\{[\s\S]*\}/);
+      if(m){
+        const plan=JSON.parse(m[0]);
+        if(plan.exercises?.length){
+          const enriched={...plan,exercises:plan.exercises.map(e=>{const lib=ALL_EXERCISES.find(l=>l.name===e.name);return lib?{...lib,...e}:e;})};
+          setWorkout(enriched); setChecked({}); setTab("today");
+          await window.storage.set("current_workout",JSON.stringify(enriched));
+          setAiMessage(`New plan ready: "${plan.title}" — ${plan.exercises.length} exercises, ${plan.duration}.`);
+        }
+      }
+    } catch(e){ setAiMessage("Couldn't generate a plan right now."); }
+    setGeneratingPlan(false);
+  }
+
+  const doneCount=Object.values(checked).filter(Boolean).length;
+  const pct=workout.exercises.length?Math.round(doneCount/workout.exercises.length*100):0;
+  const card={background:"var(--surface-2)",border:"0.5px solid var(--border)",borderRadius:12,padding:"1rem 1.25rem",marginBottom:12};
+  const recentHistory=history.slice(-14);
+
+  return (
+    <div style={{fontFamily:"var(--font-sans)",maxWidth:680,margin:"0 auto",paddingBottom:"2rem"}}>
+      {selectedEx && <ExerciseModal ex={selectedEx} onClose={()=>setSelectedEx(null)} lang={lang}/>}
+
+      <div style={{background:SAGE,color:"#fff",padding:"1.25rem 1.5rem",borderRadius:12,marginBottom:12,display:"flex",alignItems:"center",gap:14}}>
+        <div style={{width:44,height:44,borderRadius:"50%",background:"rgba(255,255,255,0.2)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>🌿</div>
+        <div style={{flex:1}}>
+          <div style={{fontSize:22,fontWeight:500,letterSpacing:"-0.5px"}}>Itzacise</div>
+          <div style={{fontSize:12,opacity:0.85,marginTop:1}}>{T[lang].appSub}</div>
+        </div>
+        <div style={{display:"flex",gap:4,flexShrink:0}}>
+          {["en","es"].map(l=>(
+            <button key={l} onClick={()=>setLang(l)} style={{padding:"5px 10px",borderRadius:20,border:"none",cursor:"pointer",fontSize:12,fontWeight:500,background:lang===l?"rgba(255,255,255,0.9)":"rgba(255,255,255,0.2)",color:lang===l?SAGE:"#fff",transition:"all .2s"}}>
+              {l==="en"?"🇺🇸 EN":"🇲🇽 ES"}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap"}}>
+        {T[lang].tabs.map((label,i)=>{const id=["today","focus","nutrition","supplements","coach","history"][i];return(
+          <div key={id} onClick={()=>setTab(id)} style={{flex:1,minWidth:44,padding:"8px 2px",textAlign:"center",fontSize:10,borderRadius:"var(--radius)",cursor:"pointer",background:tab===id?SAGE:"var(--surface-2)",color:tab===id?"#fff":"var(--text-secondary)",border:`0.5px solid ${tab===id?SAGE:"var(--border)"}`}}>{label}</div>
+        );})}
+      </div>
+
+      {tab==="today" && (
+        <div>
+          <div style={{background:"#fff8f0",border:"0.5px solid #f5c4b3",borderRadius:"var(--radius)",padding:"10px 14px",marginBottom:12,display:"flex",alignItems:"center",gap:10}}>
+            <span style={{fontSize:16,flexShrink:0}}>⚠️</span>
+            <div style={{fontSize:12,color:"#7a3a1a",lineHeight:1.5,flex:1}}>
+              <strong>{T[lang].beforeStart}</strong> {T[lang].legWarning} <span onClick={()=>{setInput(T[lang].quickPrompts[0]);setTab("coach");}} style={{color:"#c0561a",cursor:"pointer",textDecoration:"underline"}}>{T[lang].tellCoach}</span> {T[lang].beforeWorkout}
+            </div>
+          </div>
+          {aiMessage&&(
+            <div style={{background:SAGE_LIGHT,border:`0.5px solid ${SAGE_MID}`,borderRadius:"var(--radius)",padding:"12px 14px",marginBottom:12}}>
+              <div style={{fontSize:12,fontWeight:500,color:SAGE,marginBottom:4}}>{T[lang].coachSays}</div>
+              <div style={{fontSize:13,color:"#2e5c3a",lineHeight:1.6}}>{aiMessage}</div>
+            </div>
+          )}
+          <div style={card}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:8}}>
+              <div>
+                <div style={{fontSize:14,fontWeight:500}}>{workout.title}</div>
+                <div style={{fontSize:12,color:"var(--text-secondary)",marginTop:2}}>{workout.duration} · {T[lang].tapThumb}</div>
+              </div>
+              <button onClick={()=>generatePlan(null)} disabled={generatingPlan} style={{fontSize:11,padding:"4px 10px",borderRadius:"var(--radius)",cursor:"pointer",background:"var(--surface-1)",border:"0.5px solid var(--border)",color:"var(--text-secondary)"}}>
+                {generatingPlan?T[lang].generating:T[lang].aiRefresh}
+              </button>
+            </div>
+            {workout.exercises.map((ex,i)=>(
+              <CheckItem key={i} ex={ex} done={!!checked[i]}
+                onToggle={()=>setChecked(p=>({...p,[i]:!p[i]}))}
+                onView={()=>setSelectedEx(ex)}/>
+            ))}
+            <div style={{marginTop:12}}>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"var(--text-secondary)",marginBottom:4}}><span>{T[lang].progress}</span><span>{doneCount} / {workout.exercises.length}</span></div>
+              <div style={{background:"var(--surface-1)",borderRadius:20,height:8,overflow:"hidden"}}>
+                <div style={{height:8,borderRadius:20,background:SAGE,width:pct+"%",transition:"width .3s"}}/>
+              </div>
+            </div>
+            <button onClick={logWorkout} disabled={loading||doneCount===0} style={{width:"100%",padding:10,marginTop:12,border:"none",borderRadius:"var(--radius)",fontSize:14,background:doneCount>0?SAGE:"var(--surface-1)",color:doneCount>0?"#fff":"var(--text-muted)",cursor:doneCount>0?"pointer":"default"}}>
+              {loading?T[lang].saving:doneCount>0?T[lang].logWorkout(doneCount):T[lang].checkFirst}
+            </button>
+          </div>
+
+          <div style={card}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+              <div style={{fontSize:13,fontWeight:500}}>{T[lang].thisWeek}</div>
+              <div style={{fontSize:11,color:"var(--text-muted)"}}>{T[lang].tapDay}</div>
+            </div>
+            {schedule.map((d, i) => {
+              const colors = TYPE_COLORS[d.type] || TYPE_COLORS.rest;
+              return (
+                <div key={d.day} onClick={()=>setEditDay(i)} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderBottom:"0.5px solid var(--border)",cursor:"pointer"}}>
+                  <span style={{color:"var(--text-secondary)",width:36,fontSize:13,flexShrink:0}}>{d.day}</span>
+                  <span style={{fontSize:13,color:"var(--text-primary)",flex:1}}>{d.activity}</span>
+                  <span style={{fontSize:11,padding:"2px 8px",borderRadius:20,background:colors.bg,color:colors.text,fontWeight:500,flexShrink:0}}>{d.type==="pilates"?"Pilates":d.type==="gym"?"Gym":d.type==="cardio"?"Cardio":"Rest"}</span>
+                  <span style={{fontSize:14,color:"var(--text-muted)",flexShrink:0}}>›</span>
+                </div>
+              );
+            })}
+          </div>
+
+          {editDay !== null && (
+            <div style={{background:"var(--surface-2)",border:"0.5px solid var(--border-strong)",borderRadius:12,padding:"1.25rem",marginBottom:12}}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+                <div style={{fontSize:15,fontWeight:500,color:"var(--text-primary)"}}>
+                  {T[lang].changeDay(schedule[editDay]?.day)}
+                </div>
+                <button onClick={()=>setEditDay(null)} style={{background:"none",border:"none",fontSize:22,cursor:"pointer",color:"var(--text-secondary)",lineHeight:1}}>×</button>
+              </div>
+              <div style={{display:"flex",flexDirection:"column",gap:8}}>
+                {ACTIVITY_OPTIONS.map((opt, i) => {
+                  const isActive = schedule[editDay]?.activity === opt.label;
+                  return (
+                    <div key={i} onClick={()=>updateDayActivity(editDay, opt)} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderRadius:"var(--radius)",cursor:"pointer",background:isActive?opt.color:"var(--surface-1)",border:`0.5px solid ${isActive?opt.textColor:"var(--border)"}`,transition:"all .15s"}}>
+                      <span style={{fontSize:13,fontWeight:isActive?500:400,color:isActive?opt.textColor:"var(--text-primary)",flex:1}}>{opt.label}</span>
+                      {isActive && <span style={{fontSize:12,color:opt.textColor}}>{T[lang].currentLabel}</span>}
+                    </div>
+                  );
+                })}
+                <div onClick={()=>{
+                  const custom = prompt(lang==="es"?"Escribe una actividad personalizada:":"Enter a custom activity:");
+                  if(custom?.trim()) updateDayActivity(editDay, {label: custom.trim(), type:"gym"});
+                }} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderRadius:"var(--radius)",cursor:"pointer",background:"var(--surface-1)",border:"0.5px solid var(--border)"}}>
+                  <span style={{fontSize:13,color:"var(--text-secondary)"}}>{T[lang].typeCustom}</span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab==="focus" && (
+        <div>
+          <div style={{fontSize:13,color:"var(--text-secondary)",marginBottom:12}}>{T[lang].focusTitle}</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10,marginBottom:16}}>
+            {FOCUS_AREAS.map(area=>(
+              <div key={area.id} onClick={()=>generatePlan(area.id)} style={{background:area.color,borderRadius:12,padding:"1rem",cursor:"pointer",border:`1.5px solid ${focusArea===area.id?area.textColor:"transparent"}`,transition:"all .15s"}}>
+                <div style={{fontSize:22,marginBottom:4}}>{area.emoji}</div>
+                <div style={{fontSize:14,fontWeight:500,color:area.textColor}}>{area.label}</div>
+                <div style={{fontSize:11,color:area.textColor,opacity:0.8,marginTop:2}}>
+                  {ALL_EXERCISES.filter(e=>e.targets?.includes(area.id)).length} {T[lang].exercises}
+                </div>
+                {generatingPlan&&<div style={{fontSize:11,color:area.textColor,marginTop:4}}>Building plan...</div>}
+              </div>
+            ))}
+          </div>
+          <div style={{fontSize:13,fontWeight:500,color:"var(--text-primary)",marginBottom:10}}>{T[lang].allByArea}</div>
+          {FOCUS_AREAS.map(area=>(
+            <div key={area.id} style={{...card,marginBottom:10}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>
+                <span style={{fontSize:16}}>{area.emoji}</span>
+                <div style={{fontSize:13,fontWeight:500,color:"var(--text-primary)"}}>{area.label}</div>
+                <span style={{fontSize:11,padding:"2px 8px",borderRadius:20,background:area.color,color:area.textColor,marginLeft:"auto"}}>{ALL_EXERCISES.filter(e=>e.targets?.includes(area.id)).length} {T[lang].moves}</span>
+              </div>
+              {ALL_EXERCISES.filter(e=>e.targets?.includes(area.id)).map((ex,i)=>{
+                const [th, setTh] = useState(false);
+                return (
+                  <div key={i} onClick={()=>setSelectedEx(ex)} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 0",borderTop:"0.5px solid var(--border)",cursor:"pointer"}}>
+                    <div
+                      onMouseEnter={()=>setTh(true)}
+                      onMouseLeave={()=>setTh(false)}
+                      style={{width:44,height:44,borderRadius:8,background:"var(--surface-1)",border:"0.5px solid var(--border)",overflow:"hidden",flexShrink:0,padding:3}}
+                    >
+                      <ExerciseVisual visualKey={ex.visual} active={th}/>
+                    </div>
+                    <div style={{flex:1}}>
+                      <div style={{fontSize:13,fontWeight:500,color:"var(--text-primary)"}}>{ex.name}</div>
+                      <div style={{fontSize:11,color:"var(--text-secondary)",display:"flex",alignItems:"center",gap:6}}>
+                        {ex.sets} sets · {ex.reps}
+                        {ex.youtube && <span style={{color:"#ff0000",fontWeight:500}}>▶ YT</span>}
+                      </div>
+                    </div>
+                    <span style={{fontSize:11,color:"var(--text-muted)"}}>›</span>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab==="coach" && (
+        <div>
+          <div style={{background:"#fff8f0",border:"0.5px solid #f5c4b3",borderRadius:12,padding:"1rem 1.25rem",marginBottom:12}}>
+            <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}>
+              <span style={{fontSize:16}}>🩻</span>
+              <div style={{fontSize:13,fontWeight:500,color:"#7a3a1a"}}>{T[lang].mriOnFile}</div>
+            </div>
+            <div style={{fontSize:12,color:"#7a3a1a",lineHeight:1.7}}>
+              {T[lang].mriLines.map((l,i)=><div key={i}>{l}</div>)}
+              <div style={{marginTop:6,fontWeight:500}}>{T[lang].mriNote}</div>
+            </div>
+          </div>
+          <div style={card}>
+          <div style={{fontSize:13,color:"var(--text-secondary)",marginBottom:12}}>{T[lang].coachDesc}</div>
+          <div style={{minHeight:280,maxHeight:380,overflowY:"auto",marginBottom:12}}>
+            {messages.length===0&&<div style={{color:"var(--text-muted)",fontSize:13}}>{T[lang].noConvo}</div>}
+            {messages.map((m,i)=>(
+              <div key={i} style={{marginBottom:12,display:"flex",flexDirection:m.role==="user"?"row-reverse":"row",gap:8}}>
+                <div style={{maxWidth:"80%",padding:"10px 14px",borderRadius:12,fontSize:13,lineHeight:1.6,background:m.role==="user"?SAGE:"var(--surface-1)",color:m.role==="user"?"#fff":"var(--text-primary)",border:m.role==="assistant"?"0.5px solid var(--border)":"none"}}>{m.content}</div>
+              </div>
+            ))}
+            {loading&&<div style={{fontSize:13,color:"var(--text-muted)"}}>{T[lang].coachThinking}</div>}
+            <div ref={chatEndRef}/>
+          </div>
+          <div style={{display:"flex",gap:8}}>
+            <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&sendMessage()} placeholder={T[lang].askCoach} style={{flex:1,fontSize:14,padding:"8px 12px",borderRadius:"var(--radius)",border:"0.5px solid var(--border)",background:"var(--surface-1)",color:"var(--text-primary)"}}/>
+            <button onClick={sendMessage} disabled={loading||!input.trim()} style={{padding:"8px 16px",background:SAGE,color:"#fff",border:"none",borderRadius:"var(--radius)",fontSize:14,cursor:"pointer"}}>{T[lang].send}</button>
+          </div>
+          <div style={{marginTop:10,display:"flex",gap:6,flexWrap:"wrap"}}>
+            {T[lang].quickPrompts.map(q=>(
+              <button key={q} onClick={()=>setInput(q)} style={{fontSize:11,padding:"4px 10px",borderRadius:20,cursor:"pointer",background:"var(--surface-1)",border:"0.5px solid var(--border)",color:"var(--text-secondary)"}}>{q}</button>
+            ))}
+          </div>
+          </div>
+        </div>
+      )}
+
+      {tab==="history" && (
+        <div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:12}}>
+            {[[history.length,T[lang].totalWorkouts],[history.filter(h=>{const d=new Date(h.date);const n=new Date();return d>=new Date(n.getFullYear(),n.getMonth(),n.getDate()-7);}).length,T[lang].thisWeekStat],[history.length?Math.round(history.reduce((s,h)=>s+h.completed/h.total,0)/history.length*100)+"%":"—",T[lang].avgCompletion]].map(([v,l])=>(
+              <div key={l} style={{background:"var(--surface-1)",borderRadius:"var(--radius)",padding:".75rem",textAlign:"center"}}>
+                <div style={{fontSize:22,fontWeight:500}}>{v}</div>
+                <div style={{fontSize:11,color:"var(--text-secondary)",marginTop:2}}>{l}</div>
+              </div>
+            ))}
+          </div>
+          <div style={card}>
+            <div style={{fontSize:13,fontWeight:500,marginBottom:10}}>{T[lang].recentWorkouts}</div>
+            {history.length===0&&<div style={{fontSize:13,color:"var(--text-muted)"}}>{T[lang].noWorkouts}</div>}
+            {[...history].reverse().slice(0,10).map((h,i)=>(
+              <div key={i} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderBottom:"0.5px solid var(--border)",fontSize:13}}>
+                <div>
+                  <div style={{fontWeight:500}}>{h.title}</div>
+                  <div style={{fontSize:12,color:"var(--text-secondary)"}}>{formatDate(h.date)}</div>
+                </div>
+                <div style={{fontSize:12,padding:"2px 8px",borderRadius:20,fontWeight:500,background:h.completed===h.total?SAGE_LIGHT:"#faeeda",color:h.completed===h.total?"#2e5c3a":"#854f0b"}}>
+                  {h.completed}/{h.total} done
+                </div>
+              </div>
+            ))}
+          </div>
+          <div style={card}>
+            <div style={{fontSize:13,fontWeight:500,marginBottom:8}}>{T[lang].last14}</div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4,marginBottom:4}}>
+              {["Su","Mo","Tu","We","Th","Fr","Sa"].map(d=><div key={d} style={{textAlign:"center",fontSize:11,color:"var(--text-muted)"}}>{d}</div>)}
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:4}}>
+              {Array.from({length:14},(_,i)=>{
+                const d=new Date(); d.setDate(d.getDate()-(13-i));
+                const worked=recentHistory.some(h=>{const hd=new Date(h.date);return hd.toDateString()===d.toDateString();});
+                return <div key={i} style={{height:32,borderRadius:4,display:"flex",alignItems:"center",justifyContent:"center",fontSize:11,background:worked?SAGE:"var(--surface-1)",border:"0.5px solid var(--border)",color:worked?"#fff":"var(--text-muted)"}}>{d.getDate()}</div>;
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab==="nutrition" && (
+        <div>
+          {!macroTargets ? (
+            <div style={card}>
+              <div style={{fontSize:14,fontWeight:500,marginBottom:6}}>{T[lang].calcTitle}</div>
+              <div style={{fontSize:13,color:"var(--text-secondary)",marginBottom:14,lineHeight:1.6}}>{T[lang].calcDesc}</div>
+              <button onClick={calculateMacros} disabled={nutritionLoading} style={{width:"100%",padding:10,background:SAGE,color:"#fff",border:"none",borderRadius:"var(--radius)",fontSize:14,cursor:"pointer"}}>
+                {nutritionLoading?T[lang].calculating:T[lang].calcBtn}
+              </button>
+            </div>
+          ) : (
+            <div style={card}>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                <div style={{fontSize:13,fontWeight:500}}>{T[lang].dailyTargets}</div>
+                <button onClick={calculateMacros} style={{fontSize:11,padding:"3px 8px",borderRadius:20,background:"var(--surface-1)",border:"0.5px solid var(--border)",color:"var(--text-secondary)",cursor:"pointer"}}>{T[lang].recalculate}</button>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:12}}>
+                {[
+                  ["Calories", macroTargets.calories, Math.round(nutrition.calories), "#e6f1fb","#185fa5"],
+                  ["Protein",  macroTargets.protein+"g", Math.round(nutrition.protein)+"g", SAGE_LIGHT,"#2e5c3a"],
+                  ["Carbs",    macroTargets.carbs+"g",   Math.round(nutrition.carbs)+"g",   "#faeeda","#854f0b"],
+                  ["Fat",      macroTargets.fat+"g",     Math.round(nutrition.fat)+"g",     "#f5e8e8","#8b3a3a"],
+                ].map(([label,target,logged,bg,col])=>(
+                  <div key={label} style={{background:"var(--surface-1)",borderRadius:"var(--radius)",padding:"10px 8px",textAlign:"center"}}>
+                    <div style={{fontSize:10,color:"var(--text-muted)",marginBottom:3}}>{label}</div>
+                    <div style={{fontSize:15,fontWeight:500,color:"var(--text-primary)"}}>{logged}</div>
+                    <div style={{fontSize:10,color:"var(--text-secondary)"}}>/ {target}</div>
+                    <div style={{height:4,borderRadius:4,background:"var(--border)",marginTop:5,overflow:"hidden"}}>
+                      <div style={{height:4,borderRadius:4,background:col,width:Math.min(100,Math.round((parseFloat(logged)/parseFloat(target))*100))+"%",transition:"width .3s"}}/>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {macroTargets.explanation&&<div style={{fontSize:12,color:"var(--text-secondary)",lineHeight:1.6,borderTop:"0.5px solid var(--border)",paddingTop:10}}>{macroTargets.explanation}</div>}
+              {macroTargets.antiInflammatoryTip&&<div style={{fontSize:12,color:"#2e5c3a",marginTop:6}}>🌿 {macroTargets.antiInflammatoryTip}</div>}
+            </div>
+          )}
+
+          <div style={{display:"flex",gap:8,marginBottom:12}}>
+            {[[`log`,T[lang].foodLog],[`ideas`,T[lang].mealIdeas]].map(([id,label])=>(
+              <div key={id} onClick={()=>setActiveNutritionTab(id)} style={{flex:1,padding:"7px",textAlign:"center",fontSize:13,borderRadius:"var(--radius)",cursor:"pointer",background:activeNutritionTab===id?SAGE:"var(--surface-2)",color:activeNutritionTab===id?"#fff":"var(--text-secondary)",border:`0.5px solid ${activeNutritionTab===id?SAGE:"var(--border)"}`}}>{label}</div>
+            ))}
+          </div>
+
+          {activeNutritionTab==="log" && (
+            <div style={card}>
+              <div style={{fontSize:13,fontWeight:500,marginBottom:10}}>{T[lang].todayLog}</div>
+              <div style={{display:"flex",gap:8,marginBottom:12}}>
+                <input value={foodInput} onChange={e=>setFoodInput(e.target.value)} onKeyDown={e=>e.key==="Enter"&&logFood()}
+                  placeholder={T[lang].foodPlaceholder}
+                  style={{flex:1,fontSize:13,padding:"8px 12px",borderRadius:"var(--radius)",border:"0.5px solid var(--border)",background:"var(--surface-1)",color:"var(--text-primary)"}}/>
+                <button onClick={logFood} disabled={nutritionLoading||!foodInput.trim()} style={{padding:"8px 14px",background:SAGE,color:"#fff",border:"none",borderRadius:"var(--radius)",fontSize:13,cursor:"pointer"}}>
+                  {nutritionLoading?"...":T[lang].addBtn}
+                </button>
+              </div>
+              {foodLog.length===0&&<div style={{fontSize:13,color:"var(--text-muted)",textAlign:"center",padding:"1rem 0"}}>{T[lang].noFood}</div>}
+              {foodLog.map(entry=>(
+                <div key={entry.id} style={{display:"flex",alignItems:"flex-start",gap:10,padding:"8px 0",borderBottom:"0.5px solid var(--border)"}}>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:13,fontWeight:500,color:"var(--text-primary)"}}>{entry.name}</div>
+                    <div style={{fontSize:11,color:"var(--text-secondary)",marginTop:2}}>{entry.portion} · {Math.round(entry.calories)} cal · {Math.round(entry.protein)}g P · {Math.round(entry.carbs)}g C · {Math.round(entry.fat)}g F</div>
+                  </div>
+                  <button onClick={()=>removeFood(entry.id)} style={{background:"none",border:"none",fontSize:18,cursor:"pointer",color:"var(--text-muted)",lineHeight:1,padding:"0 2px"}}>×</button>
+                </div>
+              ))}
+              {foodLog.length>0&&(
+                <div style={{marginTop:10,paddingTop:10,borderTop:"0.5px solid var(--border)",display:"flex",justifyContent:"space-between",fontSize:12,color:"var(--text-secondary)"}}>
+                  <span style={{fontWeight:500}}>{T[lang].totalToday}</span>
+                  <span style={{color:"var(--text-primary)",fontWeight:500}}>{Math.round(nutrition.calories)} cal · {Math.round(nutrition.protein)}g P · {Math.round(nutrition.carbs)}g C · {Math.round(nutrition.fat)}g F</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeNutritionTab==="ideas" && (
+            <div>
+              <div style={card}>
+                <div style={{fontSize:13,fontWeight:500,marginBottom:10}}>{T[lang].getMealIdeas}</div>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:8,marginBottom:nutritionLoading?10:0}}>
+                  {[["Breakfast","☀️"],["Lunch","🥗"],["Dinner","🍽️"],["Snack","🍎"]].map(([meal,emoji])=>(
+                    <button key={meal} onClick={()=>getMealIdeas(meal)} disabled={nutritionLoading} style={{padding:"12px 8px",background:"var(--surface-1)",border:"0.5px solid var(--border)",borderRadius:"var(--radius)",cursor:"pointer",fontSize:13,color:"var(--text-primary)"}}>
+                      {emoji} {meal}
+                    </button>
+                  ))}
+                </div>
+                {nutritionLoading&&<div style={{fontSize:13,color:"var(--text-muted)",textAlign:"center",paddingTop:8}}>{T[lang].findingOptions}</div>}
+              </div>
+
+              {mealIdeas&&(
+                <div style={card}>
+                  <div style={{fontSize:13,fontWeight:500,marginBottom:10}}>{mealIdeas.mealType} ideas</div>
+                  {(mealIdeas.ideas||[]).map((idea,i)=>(
+                    <div key={i} style={{padding:"10px 0",borderBottom:"0.5px solid var(--border)"}}>
+                      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4,flexWrap:"wrap"}}>
+                        <div style={{fontSize:13,fontWeight:500,color:"var(--text-primary)",flex:1}}>{idea.name}</div>
+                        {idea.antiInflammatory&&<span style={{fontSize:10,padding:"2px 6px",borderRadius:20,background:SAGE_LIGHT,color:"#2e5c3a",flexShrink:0}}>{T[lang].antiInflammatory}</span>}
+                      </div>
+                      <div style={{fontSize:11,color:"var(--text-secondary)",marginBottom:4}}>{Math.round(idea.calories)} cal · {Math.round(idea.protein)}g P · {Math.round(idea.carbs)}g C · {Math.round(idea.fat)}g F</div>
+                      <div style={{fontSize:12,color:"var(--text-secondary)",lineHeight:1.5}}>{idea.why}</div>
+                      <button onClick={()=>{setFoodInput(idea.name);setActiveNutritionTab("log");}} style={{marginTop:6,fontSize:11,padding:"3px 10px",borderRadius:20,background:"var(--surface-1)",border:`0.5px solid ${SAGE}`,color:SAGE,cursor:"pointer"}}>{T[lang].addToLog}</button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div style={{...card,background:"#fff8f0",border:"0.5px solid #f5c4b3"}}>
+                <div style={{fontSize:12,fontWeight:500,color:"#7a3a1a",marginBottom:8}}>{T[lang].nutritionPriorities}</div>
+                <div style={{fontSize:12,color:"#7a3a1a",lineHeight:1.8}}>
+                  {T[lang].nutTips.map((tip,i)=><div key={i}>{tip}</div>)}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab==="supplements" && (
+        <div>
+          <div style={{background:SAGE,borderRadius:12,padding:"1rem 1.25rem",marginBottom:12,color:"#fff"}}>
+            <div style={{fontSize:15,fontWeight:500,marginBottom:4}}>{T[lang].suppTitle}</div>
+            <div style={{fontSize:12,opacity:0.85}}>{T[lang].suppAge}</div>
+          </div>
+          <div style={{background:"#fff8f0",border:"0.5px solid #f5c4b3",borderRadius:"var(--radius)",padding:"10px 14px",marginBottom:12,fontSize:12,color:"#7a3a1a",lineHeight:1.5}}>
+            ⚠️ {T[lang].suppDisclaimer}
+          </div>
+          {SUPPLEMENTS.map((cat) => (
+            <div key={cat.category} style={{background:"var(--surface-2)",border:"0.5px solid var(--border)",borderRadius:12,padding:"1rem 1.25rem",marginBottom:12}}>
+              <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,paddingBottom:10,borderBottom:"0.5px solid var(--border)"}}>
+                <span style={{fontSize:20}}>{cat.emoji}</span>
+                <div style={{fontSize:14,fontWeight:500,color:"var(--text-primary)"}}>{cat.category}</div>
+                <span style={{marginLeft:"auto",fontSize:11,padding:"2px 8px",borderRadius:20,background:cat.color,color:cat.textColor}}>{cat.items.length} supplements</span>
+              </div>
+              {cat.items.map((item, i) => {
+                const [pBg, pText] = T[lang].suppPriorityColors[item.priority] || ["var(--surface-1)","var(--text-secondary)"];
+                return (
+                  <div key={i} style={{paddingBottom:14,marginBottom:14,borderBottom:i<cat.items.length-1?"0.5px solid var(--border)":"none"}}>
+                    <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,flexWrap:"wrap"}}>
+                      <div style={{fontSize:13,fontWeight:500,color:"var(--text-primary)",flex:1}}>{item.name}</div>
+                      <span style={{fontSize:10,padding:"2px 8px",borderRadius:20,background:pBg,color:pText,fontWeight:500,flexShrink:0,whiteSpace:"nowrap"}}>
+                        {T[lang].suppPriority[item.priority]}
+                      </span>
+                    </div>
+                    <div style={{display:"grid",gridTemplateColumns:"auto 1fr",gap:"3px 10px",fontSize:12,marginBottom:8}}>
+                      <span style={{color:"var(--text-muted)",fontWeight:500}}>{T[lang].suppDose}:</span>
+                      <span style={{color:"var(--text-primary)"}}>{item.dose}</span>
+                      <span style={{color:"var(--text-muted)",fontWeight:500}}>{T[lang].suppTiming}:</span>
+                      <span style={{color:"var(--text-primary)"}}>{item.timing}</span>
+                    </div>
+                    <div style={{fontSize:12,color:"var(--text-secondary)",lineHeight:1.6,marginBottom:8,background:"var(--surface-1)",padding:"8px 10px",borderRadius:"var(--radius)"}}>{item.why}</div>
+                    <a href={item.amazon} target="_blank" rel="noopener noreferrer"
+                      style={{display:"inline-flex",alignItems:"center",gap:6,fontSize:11,padding:"4px 12px",borderRadius:20,background:"#ff9900",color:"#000",fontWeight:500,textDecoration:"none"}}>
+                      📦 {T[lang].suppBuy}
+                    </a>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
